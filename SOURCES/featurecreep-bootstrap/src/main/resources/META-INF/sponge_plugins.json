@@ -8,7 +8,7 @@
     {
       "id": "featurecreep",
       "name": "FeatureCreep",
-      "version": "12",
+      "version": "12.4",
       "entrypoint": "asbestosstar.bootstrap.minecraft.SpongeBootstrapPlugin",
       "description": "FeatureCreep JBoss Modules bootstrap. Sponge owns the host Mixin runtime."
     }

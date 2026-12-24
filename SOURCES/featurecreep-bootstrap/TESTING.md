@@ -1,4 +1,4 @@
-# FeatureCreep v12 tests
+# FeatureCreep v12.4 tests
 
 ## Solaris SPARC64 client installer
 

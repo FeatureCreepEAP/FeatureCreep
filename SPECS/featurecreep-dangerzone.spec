@@ -1,16 +1,16 @@
 Name:           featurecreep
-Version:        12
+Version:        12.4
 Release:        dangerzone-2.8.fc12
-Summary:        FeatureCreep 12 implementation for DangerZone 2.8
+Summary:        FeatureCreep 12.4 implementation for DangerZone 2.8
 License:        JSharp4Life Licence 1
 URL:            https://featurecreepmc.downwithamerica.com/
 Source0:        https://featurecreepmc.downwithamerica.com/src/
 BuildRequires:  java-25,maven
-Requires:       featurecreep-loader=12,featurecreep-api=12,featurecreep-bootstrap=12
+Requires:       featurecreep-loader=12.4,featurecreep-api=12.4,featurecreep-bootstrap=12.4
 Main-Class:
 
 %description
-FeatureCreep 12 target package for DangerZone 2.8.
+FeatureCreep 12.4 target package for DangerZone 2.8.
 
 %prep
 

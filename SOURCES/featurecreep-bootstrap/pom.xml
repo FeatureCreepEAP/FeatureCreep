@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.asbestosstar</groupId>
   <artifactId>featurecreep-bootstrap</artifactId>
-  <version>12.3</version>
+  <version>12.4</version>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -14,7 +14,7 @@
     <maven.deploy.skip>true</maven.deploy.skip>
   </properties>
   <name>featurecreep-bootstrap</name>
-  <description>FeatureCreep v12 bootstrap, host-loader integration and standalone Minecraft installer.</description>
+  <description>FeatureCreep v12.4 bootstrap, host-loader integration and standalone Minecraft installer.</description>
   <url>
 		https://github.com/FeatureCreepEAP/FeatureCreep/tree/main/SOURCES/featurecreep-bootstrap</url>
   <licenses>
@@ -616,13 +616,13 @@
     <dependency>
       <groupId>com.asbestosstar</groupId>
       <artifactId>featurecreep-api</artifactId>
-      <version>12.3</version>
+      <version>12.4</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>com.asbestosstar</groupId>
       <artifactId>featurecreep-loader</artifactId>
-      <version>12.3</version>
+      <version>12.4</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
@@ -655,14 +655,14 @@
                 <configuration>
                   <artifactItems>
                     <artifactItem>
-                      <groupId>com.asbestosstar</groupId><artifactId>featurecreep-loader</artifactId><version>12.3</version>
+                      <groupId>com.asbestosstar</groupId><artifactId>featurecreep-loader</artifactId><version>12.4</version>
                       <outputDirectory>${project.build.outputDirectory}/META-INF/featurecreep/artifacts</outputDirectory>
-                      <destFileName>featurecreep-loader-12.3.jar</destFileName>
+                      <destFileName>featurecreep-loader-12.4.jar</destFileName>
                     </artifactItem>
                     <artifactItem>
-                      <groupId>com.asbestosstar</groupId><artifactId>featurecreep-api</artifactId><version>12.3</version>
+                      <groupId>com.asbestosstar</groupId><artifactId>featurecreep-api</artifactId><version>12.4</version>
                       <outputDirectory>${project.build.outputDirectory}/META-INF/featurecreep/artifacts</outputDirectory>
-                      <destFileName>featurecreep-api-12.3.jar</destFileName>
+                      <destFileName>featurecreep-api-12.4.jar</destFileName>
                     </artifactItem>
                     <artifactItem>
                       <groupId>org.jboss.modules</groupId><artifactId>jboss-modules</artifactId><version>2.3.0</version>

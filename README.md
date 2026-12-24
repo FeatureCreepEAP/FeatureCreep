@@ -6,7 +6,7 @@ Git Group: https://pagure.io/projects/FeatureCreep/
 For new versions you will see the source code in the SFPMS folder. However FeatureCreep is being modularised so much of the code is being dividied across multiple repos. The Binaries for FeatureCreep API for Minecraft can only be built under a UNIX based system and does not work on Windows unless you use WSL. You must also have the mappings setup correctly. This process will soon be simplified.
 ## Universal Minecraft builds
 
-On macOS, Linux or Solaris use JDK 25 and Maven. Install the updated fpmbuild-java (`mvn -Dgpg.skip=true install` in its checkout) and FeatureCreep API, loader and bootstrap 12.3 locally. The build resolves host libraries through [Maven profiles](SOURCES/fc-super-bridge/pom.xml). No server installation or SDK directories are required. See [host details](SOURCES/fc-super-bridge/README.md).
+On macOS, Linux or Solaris use JDK 25 and Maven. Install the updated fpmbuild-java (`mvn -Dgpg.skip=true install` in its checkout) and FeatureCreep API, loader and bootstrap 12.4 locally. The build resolves host libraries through [Maven profiles](SOURCES/fc-super-bridge/pom.xml). No server installation or SDK directories are required. See [host details](SOURCES/fc-super-bridge/README.md).
 
 Run the desired command from this checkout, one at a time because the bridge staging directory is shared:
 
@@ -18,3 +18,13 @@ Run the desired command from this checkout, one at a time because the bridge sta
 ```
 
 Install only the matching universal `FPMS/*.noarch.fpm.jar`, not its intermediate Maven classifiers.
+
+## Branch and release policy
+
+`main` tracks the current Extended Support Release (ESR). Like Firefox, we maintain a stable release line alongside ongoing development. Every eighth major version starting with 4 is an ESR: 4, 12, 20, 28, 36, and so on.
+
+ESR point releases, such as 12.4, backport bug fixes from `nightly`. They generally do not include new features. Test ESR fixes on `main`.
+
+`nightly` is the development branch for new features and fixes. Major versions between ESRs, including 13, are nightly releases. Target new features at `nightly` and identify fixes suitable for backporting to `main`.
+
+See [BRANCHES.md](BRANCHES.md).

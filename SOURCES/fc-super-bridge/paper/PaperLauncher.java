@@ -105,7 +105,7 @@ public final class PaperLauncher {
                 // StandaloneMixinResolver discovers dependencies relative to the bootstrap Maven layout.
                 String artifact = Path.of(id).getFileName().toString();
                 String coordinates = switch (artifact) {
-                    case "vanilla" -> "com/asbestosstar/featurecreep-bootstrap/12.3/featurecreep-bootstrap-12.3.jar";
+                    case "vanilla" -> "com/asbestosstar/featurecreep-bootstrap/12.4/featurecreep-bootstrap-12.4.jar";
                     case "fabric-mixin" -> "net/fabricmc/sponge-mixin/0.17.4+mixin.0.8.7/sponge-mixin-0.17.4+mixin.0.8.7.jar";
                     default -> "org/ow2/asm/" + artifact + "/9.8/" + artifact + "-9.8.jar";
                 };

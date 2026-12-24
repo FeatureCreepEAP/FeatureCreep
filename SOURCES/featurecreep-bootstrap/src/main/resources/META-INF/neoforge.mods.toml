@@ -4,7 +4,7 @@ license="Public Domain"
 
 [[mods]]
 modId="featurecreep"
-version="12"
+version="12.4"
 displayName="FeatureCreep"
 authors="Asbestosstar"
 description='''FeatureCreep JBoss Modules bootstrap. NeoForge owns the host Mixin runtime; FeatureCreep only registers module-declared Mixin configs with it.'''

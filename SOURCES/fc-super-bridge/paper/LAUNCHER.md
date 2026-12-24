@@ -14,7 +14,7 @@ From the server directory, with the rebuilt universal JAR and Paperclip beside e
 
 ```sh
 mkdir -p mods plugins
-java -jar featurecreep-12-26.4.1MC.fc12.noarch.fpm.jar --paper paper.jar nogui
+java -jar featurecreep-12.4-26.4.1MC.fc12.noarch.fpm.jar --paper paper.jar nogui
 ```
 
 Paperclip runs in patch-only mode first and may download files. The launcher checks the declared server and library SHA-256 hashes, extracts the bundled standalone runtime into temporary storage, then starts CraftBukkit in a second JVM with FeatureCreep's own startup agent. There is no dynamic attach requirement. Use the normal Paper console (`stop` for clean shutdown). The working directory is the server root. The launcher does not accept the EULA for you.

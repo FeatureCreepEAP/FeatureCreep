@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "featurecreep-bootstrap",
-  "version": "12",
+  "version": "12.4",
   "name": "FeatureCreep Bootstrap",
   "description": "Bootstraps FeatureCreep through its Sponge Mixin plugin while reusing Fabric's Mixin runtime.",
   "authors": [

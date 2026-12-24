@@ -1,4 +1,4 @@
-# Minecraft runtime integration (FeatureCreep 12)
+# Minecraft runtime integration (FeatureCreep 12.4)
 
 FeatureCreep distinguishes host-owned Mixin runtimes from standalone transformation hosts.
 

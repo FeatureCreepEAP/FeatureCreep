@@ -20,9 +20,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 class MinecraftInstallSupportTest {
     private static final List<String> RUNTIME_ARTIFACTS = List.of(
-            "com/asbestosstar/featurecreep-loader/12.3/featurecreep-loader-12.3.jar",
-            "com/asbestosstar/featurecreep-api/12.3/featurecreep-api-12.3.jar",
-            "com/asbestosstar/featurecreep-bootstrap/12.3/featurecreep-bootstrap-12.3.jar",
+            "com/asbestosstar/featurecreep-loader/12.4/featurecreep-loader-12.4.jar",
+            "com/asbestosstar/featurecreep-api/12.4/featurecreep-api-12.4.jar",
+            "com/asbestosstar/featurecreep-bootstrap/12.4/featurecreep-bootstrap-12.4.jar",
             "org/jboss/modules/jboss-modules/2.3.0/jboss-modules-2.3.0.jar",
             "net/fabricmc/sponge-mixin/0.17.4+mixin.0.8.7/sponge-mixin-0.17.4+mixin.0.8.7.jar",
             "io/github/llamalad7/mixinextras-common/0.5.5/mixinextras-common-0.5.5.jar",
@@ -31,7 +31,7 @@ class MinecraftInstallSupportTest {
             "org/ow2/asm/asm-commons/9.8/asm-commons-9.8.jar",
             "org/ow2/asm/asm-tree/9.8/asm-tree-9.8.jar",
             "org/ow2/asm/asm-util/9.8/asm-util-9.8.jar");
-    private static final String GAME_ARTIFACT = "com/asbestosstar/featurecreepmc-26.1.2/12.3/featurecreepmc-26.1.2-12.3.jar";
+    private static final String GAME_ARTIFACT = "com/asbestosstar/featurecreepmc-26.1.2/12.4/featurecreepmc-26.1.2-12.4.jar";
 
     @TempDir Path temp;
 
@@ -108,7 +108,7 @@ class MinecraftInstallSupportTest {
         assertTrue(Files.readString(result.metadata()).contains("inheritsFrom"));
         String json = Files.readString(result.metadata());
 
-        assertTrue(json.contains("-javaagent:${library_directory}/com/asbestosstar/featurecreep-bootstrap/12.3/featurecreep-bootstrap-12.3.jar"));
+        assertTrue(json.contains("-javaagent:${library_directory}/com/asbestosstar/featurecreep-bootstrap/12.4/featurecreep-bootstrap-12.4.jar"));
         assertTrue(json.contains("-Dfeaturecreep.launch.managed=true"));
         assertTrue(json.contains("org.jboss.modules:jboss-modules:2.3.0"));
         assertTrue(Files.isRegularFile(mc.resolve("libraries/org/jboss/modules/jboss-modules/2.3.0/jboss-modules-2.3.0.jar")));
@@ -138,8 +138,8 @@ class MinecraftInstallSupportTest {
         String bat = Files.readString(server.resolve("run-featurecreep-server.bat"));
         assertTrue(sh.contains("cd \"$(dirname \"$0\")\" || exit 1"));
         assertTrue(bat.contains("cd /d \"%~dp0\""));
-        assertTrue(sh.contains("-javaagent:libraries/com/asbestosstar/featurecreep-bootstrap/12.3/featurecreep-bootstrap-12.3.jar"));
-        assertTrue(bat.contains("-javaagent:libraries\\com\\asbestosstar\\featurecreep-bootstrap\\12.3\\featurecreep-bootstrap-12.3.jar"));
+        assertTrue(sh.contains("-javaagent:libraries/com/asbestosstar/featurecreep-bootstrap/12.4/featurecreep-bootstrap-12.4.jar"));
+        assertTrue(bat.contains("-javaagent:libraries\\com\\asbestosstar\\featurecreep-bootstrap\\12.4\\featurecreep-bootstrap-12.4.jar"));
         for (String script : List.of(sh, bat)) {
             assertTrue(script.contains("-Dfeaturecreep.launch.managed=true"));
             assertTrue(script.contains("asbestosstar.bootstrap.minecraft.VanillaMinecraftServerLauncher"));

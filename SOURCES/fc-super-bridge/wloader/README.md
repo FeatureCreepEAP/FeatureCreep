@@ -1,4 +1,4 @@
-# W 1.3 + FeatureCreep 12.3 (Minecraft 26.1.2, macOS)
+# W 1.3 + FeatureCreep 12.4 (Minecraft 26.1.2, macOS)
 
 This is a separate dual-loader launch configuration, not native Mixin support in W. Use JDK 25. The agent order is WCompat, unmodified W 1.3, then the FeatureCreep bootstrap. WCompat makes the W logging worker a daemon and removes client title-screen callbacks on dedicated servers before W reflects over VanillaHooks. Do not substitute another W version without retesting.
 

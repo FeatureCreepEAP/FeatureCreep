@@ -19,7 +19,7 @@ The compile-only [Plexus SDK](https://www.plexusmc.net/maven/) dependency is `de
 Use **one JAR per Minecraft version**. From the repository root with JDK 25, choose one vanilla installation command:
 
 ```sh
-bundle="$PWD/FPMS/featurecreep-12-26.4.1MC.fc12.noarch.fpm.jar"
+bundle="$PWD/FPMS/featurecreep-12.4-26.4.1MC.fc12.noarch.fpm.jar"
 java -jar "$bundle"                           # graphical installer
 java -jar "$bundle" --install-client /path/to/.minecraft
 java -jar "$bundle" --install-server /path/to/server
@@ -65,7 +65,7 @@ Builds, offline installers and 26.4.1 host smoke tests were exercised on macOS a
 
 ## Build from the FeatureCreep repository root
  The [bridge POM](pom.xml) resolves separate Forge, NeoForge and boot classpaths through Maven. Only 26.3 resolves Plexus and only 26.4.1 resolves the modern profile. The build verifies the embedded Fabric Mixin SHA-256. Example on macOS:
-Use JDK 25, Maven, locally installed FC API and loader 12.3, and the updated sibling fpmbuild-java. Both installed servers supply bridge compile dependencies. The Forge build expects `net.fabricmc:sponge-mixin:0.17.4+mixin.0.8.7` in the Maven cache (`MAVEN_REPO` or `~/.m2/repository`) and verifies its SHA-256. Example on macOS:
+Use JDK 25, Maven, locally installed FC API and loader 12.4, and the updated sibling fpmbuild-java. Both installed servers supply bridge compile dependencies. The Forge build expects `net.fabricmc:sponge-mixin:0.17.4+mixin.0.8.7` in the Maven cache (`MAVEN_REPO` or `~/.m2/repository`) and verifies its SHA-256. Example on macOS:
 
 ```sh
 export JAVA_HOME=$(/usr/libexec/java_home -v 25)

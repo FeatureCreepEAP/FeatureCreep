@@ -1,5 +1,5 @@
 name: FeatureCreep
-version: '12.3'
+version: '12.4'
 api-version: '26.4.1'
 main: asbestosstar.fc.bridge.paper.FeatureCreepPlugin
 loader: asbestosstar.fc.bridge.paper.PaperLibraries

@@ -1,7 +1,7 @@
 @nilmod {
     name: "FeatureCreep";
     authors: "asbestosstar";
-    version: "12.3";
+    version: "12.4";
 }
 entrypoints {
     premain: "asbestosstar.fc.bridge.NilEntrypoint";

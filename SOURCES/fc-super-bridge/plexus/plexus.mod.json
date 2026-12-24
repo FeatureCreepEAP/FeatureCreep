@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "featurecreep",
-  "version": "12.3.0",
+  "version": "12.4.0",
   "name": "FeatureCreep",
   "environment": "server",
   "minecraft": ["26.3"],

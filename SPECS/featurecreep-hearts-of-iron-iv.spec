@@ -1,16 +1,16 @@
 Name:           featurecreep
-Version:        12
+Version:        12.4
 Release:        hoi4-1.19.3.fc12
-Summary:        FeatureCreep 12 implementation for Hearts of Iron IV 1.19.3
+Summary:        FeatureCreep 12.4 implementation for Hearts of Iron IV 1.19.3
 License:        JSharp4Life Licence 1
 URL:            https://featurecreepmc.downwithamerica.com/
 Source0:        https://featurecreepmc.downwithamerica.com/src/
 BuildRequires:  java-25,maven
-Requires:       featurecreep-loader=12,featurecreep-api=12,featurecreep-bootstrap=12
+Requires:       featurecreep-loader=12.4,featurecreep-api=12.4,featurecreep-bootstrap=12.4
 Main-Class:
 
 %description
-FeatureCreep 12 target package for Hearts of Iron IV 1.19.3.
+FeatureCreep 12.4 target package for Hearts of Iron IV 1.19.3.
 
 %prep
 
