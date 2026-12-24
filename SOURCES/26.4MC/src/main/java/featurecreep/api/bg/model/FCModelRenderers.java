@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
  */
 public final class FCModelRenderers {
 
-	public static final String VERSION = "26.4";
+	public static final String VERSION = "26.4.1";
 
 	private FCModelRenderers() {
 	}

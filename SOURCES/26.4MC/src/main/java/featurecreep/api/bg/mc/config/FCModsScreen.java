@@ -25,6 +25,7 @@ import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -237,7 +238,7 @@ public class FCModsScreen extends Screen {
             NativeImage image = NativeImage.read(in);
             Identifier id = Identifier.fromNamespaceAndPath("featurecreep", "module_icon/" + iconKey(modId));
             TextureResources texture = TextureResources.from2dImage(id::toString, image);
-            Minecraft.getInstance().getTextureManager().register(id, texture);
+            Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(texture));
             return new Icon(id, image.getWidth(), image.getHeight());
         } catch (IOException | RuntimeException e) {
             System.err.println("[FeatureCreep] Could not load icon " + path + " for module " + modId + ": " + e);

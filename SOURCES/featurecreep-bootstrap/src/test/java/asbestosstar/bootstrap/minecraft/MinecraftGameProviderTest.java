@@ -87,6 +87,29 @@ class MinecraftGameProviderTest {
     }
 
     @Test
+    void dedicatedServerResolutionNeverLoadsClientClasses() {
+        Thread thread = Thread.currentThread();
+        ClassLoader original = thread.getContextClassLoader();
+        ClassLoader server = new ClassLoader(null) {
+            @Override
+            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                if (name.startsWith("net.minecraft.client.")) {
+                    throw new AssertionError("Client class requested on server: " + name);
+                }
+                return super.loadClass(name, resolve);
+            }
+        };
+        MinecraftGameProvider provider = new MCForgeGameProvider();
+        try {
+            thread.setContextClassLoader(server);
+            assertEquals(server, provider.getGameClassLoader());
+            assertNotNull(provider.getGameLaunchPath());
+        } finally {
+            thread.setContextClassLoader(original);
+        }
+    }
+
+    @Test
     void launchAndClassLoaderInformationIsAvailable() {
         MinecraftGameProvider provider = new MinecraftGameProvider();
         assertNotNull(provider.getGameClassLoader());

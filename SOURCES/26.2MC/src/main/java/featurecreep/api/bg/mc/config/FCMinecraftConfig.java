@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 import org.jboss.modules.Module;
 
 import asbestosstar.bootstrap.BootstrapCommon;
+import asbestosstar.bootstrap.minecraft.ModArchives;
 import featurecreep.loader.config.FCConfigApi;
 import featurecreep.loader.config.FCConfigRegistry;
 
@@ -131,7 +132,7 @@ public final class FCMinecraftConfig {
      * JBoss module name or its FeatureCreep module id. {@code null} when none matches.
      */
     public static File moduleJar(Module module) {
-        File[] jars = new File(System.getProperty("user.dir"), "mods").listFiles((dir, name) -> name.endsWith(".jar"));
+        File[] jars = new File(System.getProperty("user.dir"), "mods").listFiles(ModArchives::accepts);
         if (jars == null) return null;
         for (File jar : jars) {
             try (JarFile jarFile = new JarFile(jar)) {

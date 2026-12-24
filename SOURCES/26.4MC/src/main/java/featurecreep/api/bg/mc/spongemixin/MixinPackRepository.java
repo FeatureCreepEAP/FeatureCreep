@@ -9,6 +9,9 @@ import java.util.TreeMap;
 import com.google.common.collect.ImmutableMap;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Final;
+import featurecreep.api.bg.FabricClientPacks;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -32,6 +35,8 @@ import net.minecraft.server.packs.repository.RepositorySource;
  */
 @Mixin(PackRepository.class)
 public abstract class MixinPackRepository implements PackRepositoryExtension {
+
+    @Shadow @Final private Set<RepositorySource> sources;
 
     /**
      * FeatureCreep-owned sources only. This is deliberately separate from
@@ -71,20 +76,23 @@ public abstract class MixinPackRepository implements PackRepositoryExtension {
             return;
         }
 
-        Set<RepositorySource> sources = this.featurecreep$getAdditionalSources();
-        sources.add(FCPackLoad.INSTANCE);
-
-        if (sources.isEmpty()) {
-            return;
-        }
+        // Client and integrated-server repositories coexist in the same VM.
+        boolean archiveClient = (System.getProperty("featurecreep.fabric.assets.count") != null
+                || System.getProperty("featurecreep.nil.assets.count") != null)
+                && this.sources.stream().anyMatch(source -> source.getClass().getName()
+                        .equals("net.minecraft.client.resources.ClientPackSource"));
+        var additional = new LinkedHashSet<>(this.featurecreep$getAdditionalSources());
+        RepositorySource fallback = archiveClient ? FabricClientPacks.INSTANCE : FCPackLoad.INSTANCE;
+        if (archiveClient) additional.remove(FCPackLoad.INSTANCE);
+        additional.add(fallback);
 
         TreeMap<String, Pack> discovered = new TreeMap<>(base);
-        for (RepositorySource source : sources) {
+        for (RepositorySource source : additional) {
             source.loadPacks(pack -> {
                 if (pack != null) {
-                    // Match vanilla PackRepository semantics: later sources win
-                    // when two sources expose the same pack id.
-                    discovered.put(pack.getId(), pack);
+                    // Never replace a pack already supplied by the host loader.
+                    if (source == fallback) discovered.putIfAbsent(pack.getId(), pack);
+                    else discovered.put(pack.getId(), pack);
                 }
             });
         }

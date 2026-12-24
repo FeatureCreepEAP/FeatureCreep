@@ -29,7 +29,7 @@ public class MCForgeGameProvider extends MinecraftGameProvider {
 
 	@Override
 	public boolean isSuperLoaderModZip(File zip) {
-		if (!zip.isFile() || !zip.getName().endsWith(".jar")) {
+		if (!ModArchives.accepts(zip)) {
 			return false;
 		}
 

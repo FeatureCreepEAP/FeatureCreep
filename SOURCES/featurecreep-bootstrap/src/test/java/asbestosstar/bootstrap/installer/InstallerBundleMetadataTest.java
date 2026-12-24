@@ -18,13 +18,22 @@ class InstallerBundleMetadataTest {
 
     @Test
     void minecraftAllInOneJarLocksInstallerToStampedVersion() throws Exception {
-        Path jar = temp.resolve("featurecreepmc-26.1.2-12-jar-with-dependencies.jar");
+        assertStampedVersion("featurecreepmc-26.1.2-12-jar-with-dependencies.jar", "26.1.2");
+    }
+
+    @Test
+    void extractedVanillaPayloadLocksInstallerToStampedVersion() throws Exception {
+        assertStampedVersion("vanilla.bin", "26.4.1");
+    }
+
+    private void assertStampedVersion(String fileName, String version) throws Exception {
+        Path jar = temp.resolve(fileName);
         Manifest mf = new Manifest();
         mf.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
         mf.getMainAttributes().putValue("FeatureCreep-Bundle", "minecraft");
-        mf.getMainAttributes().putValue("FeatureCreep-Target-Version", "26.1.2");
+        mf.getMainAttributes().putValue("FeatureCreep-Target-Version", version);
         try (OutputStream out = Files.newOutputStream(jar); JarOutputStream ignored = new JarOutputStream(out, mf)) {}
-        assertEquals("26.1.2", InstallerBundleMetadata.fixedMinecraftVersion(jar));
+        assertEquals(version, InstallerBundleMetadata.fixedMinecraftVersion(jar));
     }
 
     @Test

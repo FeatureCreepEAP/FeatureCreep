@@ -4,3 +4,17 @@ NOTE: WE ARE CURRENTLY REWRITING FEATURECREEP FOR FEATURECREEP 6, OLD MODS WILL 
 Git Group: https://pagure.io/projects/FeatureCreep/
 
 For new versions you will see the source code in the SFPMS folder. However FeatureCreep is being modularised so much of the code is being dividied across multiple repos. The Binaries for FeatureCreep API for Minecraft can only be built under a UNIX based system and does not work on Windows unless you use WSL. You must also have the mappings setup correctly. This process will soon be simplified.
+## Universal Minecraft builds
+
+On macOS, Linux or Solaris use JDK 25 and Maven. Install the updated fpmbuild-java (`mvn -Dgpg.skip=true install` in its checkout) and FeatureCreep API, loader and bootstrap 12.3 locally. The build resolves host libraries through [Maven profiles](SOURCES/fc-super-bridge/pom.xml). No server installation or SDK directories are required. See [host details](SOURCES/fc-super-bridge/README.md).
+
+Run the desired command from this checkout, one at a time because the bridge staging directory is shared:
+
+```sh
+./fpmbuild -ba SPECS/featurecreep-26.1.2MC.spec
+./fpmbuild -ba SPECS/featurecreep-26.2MC.spec
+./fpmbuild -ba SPECS/featurecreep-26.3MC.spec
+./fpmbuild -ba SPECS/featurecreep-26.4.1MC.spec
+```
+
+Install only the matching universal `FPMS/*.noarch.fpm.jar`, not its intermediate Maven classifiers.

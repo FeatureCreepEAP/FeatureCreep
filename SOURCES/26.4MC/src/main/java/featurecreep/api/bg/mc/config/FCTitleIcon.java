@@ -7,6 +7,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 
 import featurecreep.loader.config.FCConfigApi;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
@@ -38,7 +39,7 @@ public final class FCTitleIcon {
                 return null;
             }
             NativeImage image = NativeImage.read(in);
-            Minecraft.getInstance().getTextureManager().register(ID, TextureResources.from2dImage(ID::toString, image));
+            Minecraft.getInstance().getTextureManager().registerProvider(ID, new ExternalTextureProvider(TextureResources.from2dImage(ID::toString, image)));
             return new Icon(ID);
         } catch (IOException | RuntimeException e) {
             System.err.println("[FeatureCreep] Could not load " + PATH + ": " + e);

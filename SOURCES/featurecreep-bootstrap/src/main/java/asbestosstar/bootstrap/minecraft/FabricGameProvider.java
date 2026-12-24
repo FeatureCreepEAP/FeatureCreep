@@ -17,7 +17,7 @@ public class FabricGameProvider extends MinecraftGameProvider {
 
     @Override
     public boolean isSuperLoaderModZip(File zip) {
-        if (zip == null || !zip.isFile() || !zip.getName().endsWith(".jar")) return false;
+        if (!ModArchives.accepts(zip)) return false;
         try (ZipFile zf = new ZipFile(zip)) {
             return zf.getEntry("fabric.mod.json") != null;
         } catch (Exception ignored) {

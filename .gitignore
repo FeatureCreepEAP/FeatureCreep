@@ -1,3 +1,16 @@
+# Local agent settings and state
+.vibesolaris/
+.claude/
+
+# Compiled Java and generated packages (including *.fpm.jar)
+*.class
+*.jar
+*.fpm
+/SFPMS/*.sfpm
+
+# Required bootstrap resolver fixture
+!/SOURCES/featurecreep-bootstrap/src/test/resources/META-INF/featurecreep/artifacts/resolver-test-1.jar
+
 /BUILD_ROOT/
 /BUILD/
 SOURCES/26.1MC/.gradle/9.3.0/checksums/checksums.lock
@@ -9,3 +22,15 @@ SOURCES/26.1MC/.gradle/9.3.0/gc.properties
 SOURCES/26.1MC/.gradle/buildOutputCleanup/buildOutputCleanup.lock
 SOURCES/26.1MC/.gradle/buildOutputCleanup/cache.properties
 SOURCES/26.1MC/.gradle/vcs-1/gc.properties
+
+# Retained local integration fixtures from before the bridge rename
+/SOURCES/fc-host-bridge/**/target/
+
+/BUILDROOT/
+.DS_Store
+*.log
+*.log.gz
+logs/
+target/
+.metadata/
+.fpmbuild/

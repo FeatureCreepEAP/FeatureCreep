@@ -29,8 +29,9 @@ public class MinecraftGameProvider implements GameProvider {
     private static final Pattern VERSION_ID = Pattern.compile("\"id\"\\s*:\\s*\"([^\"]+)\"");
 
     public static final Set<String> packages_needed = new HashSet<String>();
+    // MinecraftServer also backs the integrated client server. Forge can reject
+    // even a non-initializing load of a client-only class on a dedicated server.
     private static final String[] GAME_ANCHORS = {
-            "net.minecraft.client.Minecraft",
             "net.minecraft.server.MinecraftServer",
             "net.minecraft.server.Main"
     };

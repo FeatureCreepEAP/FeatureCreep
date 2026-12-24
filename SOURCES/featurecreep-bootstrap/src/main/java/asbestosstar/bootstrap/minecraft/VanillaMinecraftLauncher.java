@@ -9,7 +9,7 @@ public final class VanillaMinecraftLauncher {
     public static void main(String[] args) throws Exception {
         System.setProperty("featurecreep.minecraft.host", "vanilla");
         MinecraftCommonStartup.bootstrap();
-        MinecraftCommonStartup.start();
+        // Like the server, leave runnable mods to FeatureCreepMC's pre-freeze registry hook.
         invokeMain("net.minecraft.client.main.Main", args);
     }
 

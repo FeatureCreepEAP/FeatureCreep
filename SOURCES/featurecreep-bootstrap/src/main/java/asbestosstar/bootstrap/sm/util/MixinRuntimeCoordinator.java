@@ -30,11 +30,15 @@ public final class MixinRuntimeCoordinator {
      * transformation chains of their own.
      */
     public static boolean mixinsRequireInstrumentation(MinecraftHostKind host) {
-        return host == MinecraftHostKind.VANILLA && SpongeMixinUtils.hasDeclaredMixinConfigs();
+        return host == MinecraftHostKind.VANILLA && (hasPlatformConfig() || SpongeMixinUtils.hasDeclaredMixinConfigs());
+    }
+
+    private static boolean hasPlatformConfig() {
+        return MixinRuntimeCoordinator.class.getResource("/" + SpongeMixinUtils.IMPLEMENTATION_CONFIG) != null;
     }
 
     public static void initialize(MinecraftHostKind host) {
-        if (!SpongeMixinUtils.hasDeclaredMixinConfigs()) return;
+        if (host != MinecraftHostKind.NIL && !mixinsRequireInstrumentation(host) && !SpongeMixinUtils.hasDeclaredMixinConfigs()) return;
 
         switch (host) {
             case FABRIC, FORGE, NEOFORGE, SPONGE -> useHostOwnedMixin(host);
@@ -50,11 +54,12 @@ public final class MixinRuntimeCoordinator {
             System.err.println("[FeatureCreep] " + host + " was detected but its Mixin runtime is not visible; FeatureCreep will not download a replacement.");
             return;
         }
-        // Normally the host metadata has already loaded featurecreepimpl.mixins.json.
-        // Register it explicitly as a harmless fallback for hosts/forks that do not
-        // consume the metadata automatically.
-        SpongeMixinUtils.registerBootstrapMixinConfig();
-        SpongeMixinUtils.injectSpongeMixins();
+        var registered = SpongeMixinUtils.hostConfigs(host);
+        // NeoForge registers the bootstrap config from neoforge.mods.toml.
+        if (host != MinecraftHostKind.NEOFORGE && !registered.contains(SpongeMixinUtils.BOOTSTRAP_CONFIG)) {
+            SpongeMixinUtils.registerBootstrapMixinConfig();
+        }
+        SpongeMixinUtils.injectSpongeMixins(registered);
     }
 
     private static void bootstrapRift() {
@@ -89,29 +94,54 @@ public final class MixinRuntimeCoordinator {
         }
     }
 
-    private static void bootstrapNil() {
-        if (!standaloneMixinBootstrap()) return;
-        Object transformer = SpongeMixinUtils.activeTransformer();
-        if (transformer == null) return;
-        try {
-            ClassLoader cl = Thread.currentThread().getContextClassLoader();
-            Class<?> ct = Class.forName("nilloader.api.ClassTransformer", false, cl);
-            Object proxy = Proxy.newProxyInstance(cl, new Class<?>[] { ct }, (p, method, args) -> {
-                if (!method.getName().equals("transform") || args == null) return defaultValue(method.getReturnType());
-                if (args.length == 2 && args[0] instanceof String name && args[1] instanceof byte[] bytes) {
-                    return SpongeMixinUtils.transform(transformer, name, bytes);
-                }
-                if (args.length == 3 && args[1] instanceof String name && args[2] instanceof byte[] bytes) {
-                    return SpongeMixinUtils.transform(transformer, name, bytes);
-                }
-                return args.length > 0 ? args[args.length - 1] : null;
-            });
-            ct.getMethod("register", ct).invoke(null, proxy);
-            SpongeMixinUtils.injectSpongeMixins();
-            System.out.println("[FeatureCreep] Installed Mixin bridge into NilLoader ClassTransformer pipeline.");
-        } catch (Throwable t) {
-            System.err.println("[FeatureCreep] NilLoader Mixin bridge failed: " + t);
+    private static boolean nilRegistered;
+
+    private static synchronized void bootstrapNil() {
+        if (nilRegistered) return;
+        if (!standaloneMixinBootstrap(true)) {
+            throw new IllegalStateException("NilLoader requires the standalone Mixin and MixinExtras runtime");
         }
+        Object transformer = SpongeMixinUtils.activeTransformer();
+        if (transformer == null) throw new IllegalStateException("No active Mixin transformer for NilLoader");
+        try {
+            Class<?> ct = Class.forName("nilloader.api.ClassTransformer", false,
+                    Thread.currentThread().getContextClassLoader());
+            ct.getMethod("register", ct).invoke(null, nilProxy(ct, transformer));
+            nilRegistered = true;
+            System.out.println("[FeatureCreep] Installed Mixin bridge into NilLoader ClassTransformer pipeline.");
+        } catch (ReflectiveOperationException | LinkageError e) {
+            throw new IllegalStateException("Failed to register Mixin during NilLoader premain",
+                    e instanceof InvocationTargetException ite ? ite.getCause() : e);
+        }
+    }
+
+    static Object nilProxy(Class<?> api, Object transformer) {
+        return Proxy.newProxyInstance(api.getClassLoader(), new Class<?>[] { api }, (proxy, method, args) -> {
+            if (method.isDefault()) return java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, args);
+            return switch (method.getName()) {
+                case "equals" -> proxy == args[0];
+                case "hashCode" -> System.identityHashCode(proxy);
+                case "toString" -> "FeatureCreep NilLoader Mixin transformer";
+                case "transform" -> {
+                    String name = (String) args[args.length - 2];
+                    byte[] input = (byte[]) args[args.length - 1];
+                    if (name == null || input == null) yield input;
+                    String path = name.replace('.', '/');
+                    if (excluded(path) || path.startsWith("nilloader/") || path.startsWith("org/objectweb/asm/")
+                            || path.startsWith("com/llamalad7/") || path.startsWith("asbestosstar/fc/bridge/")) yield input;
+                    try {
+                        byte[] output = SpongeMixinUtils.transform(transformer, path, input);
+                        if (output == null || output == input) yield input;
+                        SyntheticClassDefiner.placeReferenced(output, transformer);
+                        yield output;
+                    } catch (Exception e) {
+                        throw new IllegalStateException("NilLoader Mixin transformation failed for " + name,
+                                e instanceof InvocationTargetException ite ? ite.getCause() : e);
+                    }
+                }
+                default -> throw new UnsupportedOperationException(method.toString());
+            };
+        });
     }
 
     private static void bootstrapVanilla() {
@@ -121,7 +151,7 @@ public final class MixinRuntimeCoordinator {
             return;
         }
 
-        if (!standaloneMixinBootstrap()) return;
+        if (!standaloneMixinBootstrap(false)) throw new IllegalStateException("Cannot initialize vanilla Mixin runtime");
         Object transformer = SpongeMixinUtils.activeTransformer();
         if (transformer == null) return;
         SpongeMixinUtils.debugMixinState(transformer,
@@ -167,7 +197,7 @@ public final class MixinRuntimeCoordinator {
         System.out.println("[FeatureCreep] Installed standalone Vanilla Mixin transformer through declared transform need.");
     }
 
-    private static boolean standaloneMixinBootstrap() {
+    private static boolean standaloneMixinBootstrap(boolean requireExtras) {
         if (!StandaloneMixinResolver.ensureAvailable()) {
             System.err.println("[FeatureCreep] Standalone Mixin runtime could not be made available.");
             return false;
@@ -192,9 +222,9 @@ public final class MixinRuntimeCoordinator {
             bootstrap.getMethod("init").invoke(null);
             SpongeMixinUtils.advanceToDefaultPhase();
             SpongeMixinUtils.activeTransformer();
-            SpongeMixinUtils.initMixinExtras();
+            SpongeMixinUtils.initMixinExtras(requireExtras);
             SpongeMixinUtils.registerBootstrapMixinConfig();
-            SpongeMixinUtils.injectSpongeMixins();
+            SpongeMixinUtils.injectStandaloneMixins();
             Method inject = bootstrap.getDeclaredMethod("inject");
             if (!inject.canAccess(null)) inject.setAccessible(true);
             inject.invoke(null);
@@ -216,18 +246,5 @@ public final class MixinRuntimeCoordinator {
         return name.startsWith("java/") || name.startsWith("jdk/") || name.startsWith("sun/")
                 || name.startsWith("org/spongepowered/asm/") || name.startsWith("asbestosstar/bootstrap/")
                 || name.startsWith("featurecreep/loader/");
-    }
-
-    private static Object defaultValue(Class<?> type) {
-        if (!type.isPrimitive()) return null;
-        if (type == boolean.class) return false;
-        if (type == byte.class) return (byte) 0;
-        if (type == short.class) return (short) 0;
-        if (type == int.class) return 0;
-        if (type == long.class) return 0L;
-        if (type == float.class) return 0f;
-        if (type == double.class) return 0d;
-        if (type == char.class) return '\0';
-        return null;
     }
 }

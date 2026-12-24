@@ -31,6 +31,9 @@ public final class FeatureCreepMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".MixinForgeFluid")) {
+            return classExists("net.minecraftforge.fml.loading.FMLLoader");
+        }
         return !BLOCK_STATE_HOOKS.contains(mixinClassName) || !hostOwnsBlockStateRegistration();
     }
 

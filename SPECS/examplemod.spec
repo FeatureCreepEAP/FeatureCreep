@@ -8,7 +8,6 @@ Source0:        https://featurecreepmc.downwithamerica.com/src/
 BuildRequires:  java-25,maven
 Requires:       featurecreep-loader=12,featurecreep-api=12,featurecreep-bootstrap=12
 Main-Class:     examplemod.ExampleMod
-SuperInjection: true
 
 %description
 Template spec for a FeatureCreep 12 mod.

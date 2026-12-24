@@ -6,6 +6,8 @@ import org.spongepowered.plugin.builtin.jvm.Plugin;
 @Plugin("featurecreep")
 public final class SpongeBootstrapPlugin {
     public SpongeBootstrapPlugin() {
-        MinecraftCommonStartup.start();
+        // The bridge registry mixin starts mods once Minecraft has created registry contents.
+        if (MinecraftHostKind.SPONGE.usesHostGameLoader()) MinecraftCommonStartup.bootstrap();
+        else MinecraftCommonStartup.start();
     }
 }

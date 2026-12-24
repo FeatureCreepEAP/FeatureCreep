@@ -1,5 +1,18 @@
 #!/bin/sh
+if test -x /usr/xpg4/bin/sh && test "${FC_POSIX_SH-}" != 1; then
+    FC_POSIX_SH=1; export FC_POSIX_SH
+    exec /usr/xpg4/bin/sh "$0" "$@"
+fi
+unset FC_POSIX_SH
 set -eu
+{
+    echo "We trust you have received the usual lecture from the local System"
+    echo "Administrator. It usually boils down to these three things:"
+    echo "	#1) Respect the privacy of others."
+    echo "	#2) Think before you type."
+    echo "	#3) With great power comes great responsibility."
+} >&2
+unset CDPATH
 
 # fpmbuild-version=0.0.1
 # Maven Central release used by this repository. POSIX shell variable names cannot contain '-', so the executable variable is fpmbuild_version.
@@ -24,16 +37,14 @@ fi
 M2_REPOSITORY="${M2_REPOSITORY:-${HOME}/.m2/repository}"
 FPMBUILD_GROUP_PATH="com/asbestosstar/fpmbuild-java"
 FPMBUILD_JAR="$M2_REPOSITORY/$FPMBUILD_GROUP_PATH/$fpmbuild_version/fpmbuild-java-$fpmbuild_version.jar"
-FPMBUILD_URL="${FPMBUILD_REPOSITORY:-https://repo1.maven.org/maven2}/$FPMBUILD_GROUP_PATH/$fpmbuild_version/fpmbuild-java-$fpmbuild_version.jar"
-BOOTSTRAP_SOURCE="$SCRIPT_DIR/tools/FPMBuildMavenCentralBootstrap.java"
 
 if [ ! -f "$FPMBUILD_JAR" ]; then
     echo "FPMBuild $fpmbuild_version is not in the local Maven repository." >&2
     echo "Downloading from Maven Central to: $FPMBUILD_JAR" >&2
-    "$JAVA_BIN" "$BOOTSTRAP_SOURCE" "$FPMBUILD_URL" "$FPMBUILD_JAR"
+    mvn -B dependency:get "-Dartifact=com.asbestosstar:fpmbuild-java:$fpmbuild_version" -Dtransitive=false "-Dmaven.repo.local=$M2_REPOSITORY" "-DremoteRepositories=${FPMBUILD_REPOSITORY:-https://repo1.maven.org/maven2}"
 fi
 
-# Preserve the classic tutorial invocation: ./fpmbuild -ba SPECS/examplemod.spec
+# Preserve the classic tutorial invocation: ./fpmbuild -ba SPECS/NAME-VERSION.spec
 # The Java FPMBuild legacy form expects the repository root before -ba.
 if [ "${1:-}" = "-ba" ]; then
     exec "$JAVA_BIN" -jar "$FPMBUILD_JAR" "$SCRIPT_DIR" "$@"

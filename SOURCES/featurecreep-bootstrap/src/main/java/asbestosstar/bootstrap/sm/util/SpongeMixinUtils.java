@@ -10,6 +10,7 @@ import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -20,6 +21,7 @@ import java.util.jar.JarOutputStream;
 import org.jboss.modules.Module;
 
 import asbestosstar.bootstrap.BootstrapCommon;
+import asbestosstar.bootstrap.minecraft.MinecraftHostKind;
 import featurecreep.loader.FCModuleProperties;
 
 /** Runtime Mixin integration. Host interaction is reflection-based; the small bootstrap config plugin uses the standard Mixin API directly. */
@@ -31,6 +33,21 @@ public final class SpongeMixinUtils {
     private static volatile ClassLoader standaloneMixinLoader;
 
     private SpongeMixinUtils() {}
+
+    // Flat and nested mods on the application loader may have no JBoss module.
+    private static volatile List<String> standaloneConfigs = List.of();
+
+    public static void setStandaloneConfigs(Set<String> configs) {
+        standaloneConfigs = List.copyOf(configs);
+    }
+
+    static void injectStandaloneMixins() throws ReflectiveOperationException {
+        Method add = mixinClass("org.spongepowered.asm.mixin.Mixins").getMethod("addConfiguration", String.class);
+        for (String config : standaloneConfigs) {
+            if (!IMPLEMENTATION_CONFIG.equals(config)) add.invoke(null, config);
+        }
+        injectSpongeMixins(new HashSet<>(standaloneConfigs));
+    }
 
     public static boolean isMixinPresent() {
         return classExists("org.spongepowered.asm.mixin.Mixins");
@@ -217,13 +234,55 @@ public final class SpongeMixinUtils {
 
     /** Register configs against the Mixin runtime already active in the current class space. */
     public static void injectSpongeMixins() {
+        injectSpongeMixins(Set.of());
+    }
+
+    static Set<String> hostConfigs(MinecraftHostKind host) {
+        if (!host.usesHostGameLoader()) return Set.of();
+        Set<String> names = new HashSet<>();
+        for (String name : System.getProperty("featurecreep.bridge.mixins", "").split(",")) {
+            if (!name.isBlank()) names.add(name.trim());
+        }
+        try {
+            collectHostConfigs(names, loadClass("org.spongepowered.asm.mixin.Mixins"),
+                    loadClass("org.spongepowered.asm.mixin.MixinEnvironment"));
+        } catch (ClassNotFoundException | LinkageError unavailable) {
+            // Keep the early bridge registrations even on incompatible Mixin versions.
+        }
+        return names;
+    }
+
+    static void collectHostConfigs(Set<String> names, Class<?> mixins, Class<?> environment) {
+        // Selected configs disappear from the pending queue but remain in the phase registry.
+        for (String getter : List.of("getDefaultEnvironment", "getCurrentEnvironment")) {
+            try {
+                Object phase = environment.getMethod(getter).invoke(null);
+                if (environment.getMethod("getMixinConfigs").invoke(phase) instanceof Iterable<?> configs) {
+                    for (Object config : configs) if (config instanceof String name) names.add(name);
+                }
+            } catch (ReflectiveOperationException ignored) {
+                // Older hosts may only expose the pending queue.
+            }
+        }
+        try {
+            if (mixins.getMethod("getConfigs").invoke(null) instanceof Iterable<?> configs) {
+                for (Object config : configs) {
+                    if (config.getClass().getMethod("getName").invoke(config) instanceof String name) names.add(name);
+                }
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // Some host versions do not expose the pending config API.
+        }
+    }
+
+    static void injectSpongeMixins(Set<String> registered) {
         if (BootstrapCommon.loader == null || !isMixinPresent()) return;
         try {
             Class<?> mixins = loadClass("org.spongepowered.asm.mixin.Mixins");
             Method add = mixins.getMethod("addConfiguration", String.class);
             for (Module mod : BootstrapCommon.loader.getModules()) {
                 for (String configPath : FCModuleProperties.getMixinConfigs(mod)) {
-                    if (IMPLEMENTATION_CONFIG.equals(configPath)) {
+                    if (IMPLEMENTATION_CONFIG.equals(configPath) || registered.contains(configPath)) {
                         continue; // registered early by host metadata / registerBootstrapMixinConfig
                     }
                     String key = mod.getName() + "\u0000" + configPath;
@@ -327,14 +386,20 @@ public final class SpongeMixinUtils {
 
     /** Registers MixinExtras' injection points and expression services with the active Mixin. */
     public static void initMixinExtras() {
+        initMixinExtras(false);
+    }
+
+    static void initMixinExtras(boolean required) {
         try {
             seedGlobalPropertyService();
             Class<?> bootstrap = loadClass("com.llamalad7.mixinextras.MixinExtrasBootstrap");
             bootstrap.getMethod("init").invoke(null);
         } catch (ClassNotFoundException absent) {
+            if (required) throw new IllegalStateException("Missing NilLoader MixinExtras runtime", absent);
         } catch (Throwable t) {
             Throwable cause = t instanceof InvocationTargetException ite && ite.getCause() != null
                     ? ite.getCause() : t;
+            if (required) throw new IllegalStateException("NilLoader MixinExtras initialisation failed", cause);
             System.err.println("[FeatureCreep] MixinExtras initialisation failed: " + cause);
             cause.printStackTrace(System.err);
         }

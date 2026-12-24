@@ -35,7 +35,10 @@ public final class MinecraftCommonStartup {
     public static synchronized void bootstrap() {
         if (bootstrapped) return;
 
-        defineModuleJarsOnAppClassPath();
+        // Appending jars here would implicitly attach an agent and bypass game transformations.
+        if (!HOST.usesHostGameLoader()) {
+            defineModuleJarsOnAppClassPath();
+        }
         BootstrapCommon.loader = new FCLoaderBasicR9(prov, 8);
         MinecraftGameIdentity resolved = identity();
         publishIdentity(resolved);
@@ -51,6 +54,13 @@ public final class MinecraftCommonStartup {
         }
 
         boolean moduleDeclaredInstrumentation = BootstrapCommon.loader.isHotswapNeeded();
+        if (moduleDeclaredInstrumentation && HOST.usesHostGameLoader()) {
+            var descriptors = BootstrapCommon.loader.getModuleLoadingMap().snapshot().stream()
+                    .map(entry -> entry.getDescriptor()).filter(Objects::nonNull)
+                    .map(descriptor -> descriptor.getProperties()).toList();
+            moduleDeclaredInstrumentation = !NeoTransformerCoverage.covers(descriptors,
+                    HOST::hasBridgeTransformer);
+        }
         boolean mixinDeclaredInstrumentation = MixinRuntimeCoordinator.mixinsRequireInstrumentation(HOST);
         boolean needsInstrumentation = moduleDeclaredInstrumentation || mixinDeclaredInstrumentation;
 
@@ -97,13 +107,25 @@ public final class MinecraftCommonStartup {
     private static void defineModuleJarsOnAppClassPath() {
         if (BootstrapCommon.instrument == null) BootstrapCommon.initDefault();
         if (BootstrapCommon.instrument == null) return;
-        File[] jars = new File(System.getProperty("user.dir"), "mods").listFiles((dir, name) -> name.endsWith(".jar"));
+        File[] jars = new File(System.getProperty("user.dir"), "mods").listFiles(ModArchives::accepts);
         if (jars == null) return;
+        var configs = new java.util.LinkedHashSet<String>();
         for (File jar : jars) {
             if (MinecraftGameProvider.isFeatureCreepPlatformJar(jar)) continue;
             try {
                 try (JarFile probe = new JarFile(jar)) {
-                    if (probe.getEntry("module.xml") == null) continue;
+                    var flat = probe.getEntry("fcflat.properties");
+                    if (flat == null && probe.getEntry("module.xml") == null && probe.getEntry("modules/module.xml") == null) continue;
+                    if (flat != null) {
+                        var properties = new java.util.Properties();
+                        try (var input = probe.getInputStream(flat)) { properties.load(input); }
+                        String side = properties.getProperty("side", "both").trim();
+                        boolean server = ClassLoader.getSystemResource("net/minecraft/client/main/Main.class") == null;
+                        if (side.equalsIgnoreCase(server ? "client" : "server")) continue;
+                        for (String name : properties.getProperty("spongemixinconfig", "").split("[,;\\s]+")) {
+                            if (!name.isBlank()) configs.add(name);
+                        }
+                    }
                 }
                 BootstrapCommon.instrument.appendToSystemClassLoaderSearch(new JarFile(jar));
                 FCFileSystemClassPathFinder.registerAppClassPathJar(jar);
@@ -111,6 +133,7 @@ public final class MinecraftCommonStartup {
                 System.err.println("[FeatureCreep] Could not place module jar on the app class path: " + jar + " " + e);
             }
         }
+        asbestosstar.bootstrap.sm.util.SpongeMixinUtils.setStandaloneConfigs(configs);
     }
 
     public static void main(String[] args) {

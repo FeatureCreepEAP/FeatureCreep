@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "featurecreep",
+  "version": "12.3.0",
+  "name": "FeatureCreep",
+  "environment": "server",
+  "minecraft": ["26.3"],
+  "entrypoints": {"server": ["asbestosstar.fc.bridge.plexus.FeatureCreepPlexus"]},
+  "depends": {"plexus": ">=2.6.1 <3.0.0"}
+}

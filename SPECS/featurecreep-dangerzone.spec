@@ -8,7 +8,6 @@ Source0:        https://featurecreepmc.downwithamerica.com/src/
 BuildRequires:  java-25,maven
 Requires:       featurecreep-loader=12,featurecreep-api=12,featurecreep-bootstrap=12
 Main-Class:
-SuperInjection: false
 
 %description
 FeatureCreep 12 target package for DangerZone 2.8.

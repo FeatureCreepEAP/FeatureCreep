@@ -12,7 +12,7 @@ public class NilGameProvider extends MinecraftGameProvider {
 
     @Override
     public boolean isSuperLoaderModZip(File zip) {
-        if (zip == null || !zip.isFile() || !zip.getName().endsWith(".jar")) return false;
+        if (!ModArchives.accepts(zip)) return false;
         try (ZipFile zf = new ZipFile(zip)) {
             if (zf.getEntry("META-INF/nil/mappings.json") == null) return false;
             return zf.stream().anyMatch(e -> e.getName().endsWith(".nilmod.css")

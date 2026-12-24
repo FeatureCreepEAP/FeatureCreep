@@ -18,7 +18,7 @@ public final class MinecraftInstallSupport {
     public static final String ASM_VERSION = "9.8";
     public static final String JBOSS_MODULES_VERSION = "2.3.0";
     public static final String MIXINEXTRAS_VERSION = "0.5.5";
-    public static final List<String> SUPPORTED_VERSIONS = List.of("26.1.2", "26.2", "26.3", "26.4");
+    public static final List<String> SUPPORTED_VERSIONS = List.of("26.1.2", "26.2", "26.3", "26.4", "26.4.1");
 
     private static final ArtifactCoordinate LOADER = new ArtifactCoordinate("com.asbestosstar", "featurecreep-loader", FC_VERSION, ArtifactResolver.CENTRAL);
     private static final ArtifactCoordinate API = new ArtifactCoordinate("com.asbestosstar", "featurecreep-api", FC_VERSION, ArtifactResolver.CENTRAL);
@@ -56,7 +56,19 @@ public final class MinecraftInstallSupport {
     }
 
     public static InstallResult installClient(Path minecraftDir, String mcVersion, ArtifactResolver resolver) throws Exception {
+        return installClient(minecraftDir, mcVersion, resolver, SolarisLwjgl.active() ? SolarisLwjgl.BASE : null);
+    }
+
+    static InstallResult installClient(Path minecraftDir, String mcVersion, ArtifactResolver resolver, java.net.URI ports) throws Exception {
         validateVersion(mcVersion);
+        SolarisProfile plan = ports == null ? null : SolarisProfile.resolve(mcVersion, SolarisProfile::fetch, SolarisLwjgl::warn);
+        return installResolvedClient(minecraftDir, mcVersion, resolver, ports, plan);
+    }
+
+    static InstallResult installResolvedClient(Path minecraftDir, String mcVersion, ArtifactResolver resolver, java.net.URI ports, SolarisProfile plan) throws Exception {
+        validateVersion(mcVersion);
+        String template = plan == null ? null : plan.template();
+        if (plan != null) System.err.println(SolarisLwjgl.WARNING);
         Path root = minecraftDir.toAbsolutePath().normalize();
         Path libraries = root.resolve("libraries");
         Files.createDirectories(libraries);
@@ -68,12 +80,11 @@ public final class MinecraftInstallSupport {
         Path versionDir = root.resolve("versions").resolve(profileId);
         Files.createDirectories(versionDir);
         Path json = versionDir.resolve(profileId + ".json");
-        Files.writeString(json, clientJson(profileId, mcVersion, artifacts), StandardCharsets.UTF_8);
-
         Path profileJar = versionDir.resolve(profileId + ".jar");
-        Files.copy(game.path(), profileJar, StandardCopyOption.REPLACE_EXISTING);
-
         List<Path> installed = new ArrayList<>(artifacts.stream().map(Resolved::path).toList());
+        if (plan == null) Files.copy(game.path(), profileJar, StandardCopyOption.REPLACE_EXISTING);
+        else SolarisLwjgl.install(root, mcVersion, ports, profileJar, installed, plan);
+        Files.writeString(json, clientJson(profileId, mcVersion, artifacts, template), StandardCharsets.UTF_8);
         installed.add(profileJar);
         return new InstallResult(profileId, json, List.copyOf(installed));
     }
@@ -86,9 +97,10 @@ public final class MinecraftInstallSupport {
         artifacts.add(installGameJar(root.resolve("libraries"), mcVersion, resolver));
         Path config = root.resolve("featurecreep-server.json");
         String serverJar = "minecraft_server." + mcVersion + ".jar";
-        new MinecraftServerResolver().ensureServerJar(root, mcVersion, serverJar);
-        Files.writeString(config, serverJson(mcVersion, serverJar, artifacts), StandardCharsets.UTF_8);
-        writeServerScripts(root, serverJar, artifacts);
+        Path jar = new MinecraftServerResolver().ensureServerJar(root, mcVersion, serverJar);
+        var runtime = MinecraftServerBundle.unpack(jar);
+        Files.writeString(config, serverJson(mcVersion, runtime, artifacts), StandardCharsets.UTF_8);
+        writeServerScripts(root, runtime, artifacts);
         Files.createDirectories(root.resolve("mods"));
         Path eula = root.resolve("eula.txt");
         if (!Files.exists(eula)) Files.writeString(eula, "# Read https://aka.ms/MinecraftEULA before changing this value\neula=false\n", StandardCharsets.UTF_8);
@@ -107,13 +119,18 @@ public final class MinecraftInstallSupport {
         return out;
     }
 
-    private static String clientJson(String id, String mcVersion, List<Resolved> artifacts) throws Exception {
+    private static String clientJson(String id, String mcVersion, List<Resolved> artifacts, String template) throws Exception {
         StringBuilder libs = new StringBuilder();
         for (int i = 0; i < artifacts.size(); i++) {
             if (i > 0) libs.append(",\n");
             libs.append(libraryJson(artifacts.get(i)));
         }
         String agent = "-javaagent:${library_directory}/" + BOOTSTRAP.relativePath().replace('\\', '/');
+        if (template != null) {
+            String jvm = "\"-Dfeaturecreep.minecraft.host=vanilla\",\"-Dfeaturecreep.launch.managed=true\",\"" + escape(agent) + "\"";
+            return template.replace("@FC_ID@", escape(id)).replace("\"@FC_LIBS@\"", libs)
+                    .replace("\"@FC_JVM@\"", jvm);
+        }
         return "{\n" +
                 "  \"id\": \"" + escape(id) + "\",\n" +
                 "  \"inheritsFrom\": \"" + escape(mcVersion) + "\",\n" +
@@ -137,33 +154,32 @@ public final class MinecraftInstallSupport {
                 + "\"size\":" + bytes.length + "}}}";
     }
 
-    private static String serverJson(String mcVersion, String serverJar, List<Resolved> artifacts) {
-        StringBuilder cp = new StringBuilder();
-        for (Resolved a : artifacts) {
-            if (!cp.isEmpty()) cp.append(System.getProperty("path.separator"));
-            cp.append("libraries/").append(a.coordinate().relativePath().replace('\\', '/'));
-        }
+    private static String serverJson(String mcVersion, MinecraftServerBundle runtime, List<Resolved> artifacts) {
+        String cp = classpath(artifacts, runtime, java.io.File.pathSeparator);
         String agent = "-javaagent:libraries/" + BOOTSTRAP.relativePath().replace('\\', '/');
         return "{\n" +
                 "  \"format\": 2,\n" +
                 "  \"minecraftVersion\": \"" + escape(mcVersion) + "\",\n" +
-                "  \"minecraftServerJar\": \"" + escape(serverJar) + "\",\n" +
+                "  \"minecraftServerJar\": \"" + escape(runtime.serverJar()) + "\",\n" +
                 "  \"featureCreepVersion\": \"" + FC_VERSION + "\",\n" +
                 "  \"mainClass\": \"asbestosstar.bootstrap.minecraft.VanillaMinecraftServerLauncher\",\n" +
                 "  \"jvmArgs\": [\"-Dfeaturecreep.minecraft.host=vanilla\",\"-Dfeaturecreep.launch.managed=true\",\"" + escape(agent) + "\"],\n" +
-                "  \"libraryClasspath\": \"" + escape(cp.toString()) + "\"\n" +
+                "  \"libraryClasspath\": \"" + escape(cp) + "\"\n" +
                 "}\n";
     }
 
-    private static void writeServerScripts(Path root, String serverJar, List<Resolved> artifacts) throws IOException {
+    private static void writeServerScripts(Path root, MinecraftServerBundle runtime, List<Resolved> artifacts) throws IOException {
         String sepUnix = ":";
         String sepWin = ";";
-        String cpUnix = classpath(artifacts, sepUnix) + sepUnix + serverJar;
-        String cpWin = classpath(artifacts, sepWin) + sepWin + serverJar;
+        String cpUnix = classpath(artifacts, runtime, sepUnix) + sepUnix + runtime.serverJar();
+        String cpWin = classpath(artifacts, runtime, sepWin) + sepWin + runtime.serverJar();
         String agentUnix = "libraries/" + BOOTSTRAP.relativePath().replace('\\', '/');
         String agentWin = agentUnix.replace('/', '\\');
         Files.writeString(root.resolve("run-featurecreep-server.sh"),
-                "#!/bin/sh\ncd \"$(dirname \"$0\")\" || exit 1\nexec java '-javaagent:" + agentUnix + "' -Dfeaturecreep.minecraft.host=vanilla -Dfeaturecreep.launch.managed=true -cp '" + cpUnix + "' asbestosstar.bootstrap.minecraft.VanillaMinecraftServerLauncher \"$@\"\n",
+                "#!/bin/sh\nif test -x /usr/xpg4/bin/sh && test \"${FC_POSIX_SH-}\" != 1; then\n    FC_POSIX_SH=1; export FC_POSIX_SH\n    exec /usr/xpg4/bin/sh \"$0\" \"$@\"\nfi\nunset FC_POSIX_SH\nunset CDPATH\ncd \"$(dirname \"$0\")\" || exit 1\n"
+                + "exec \"${JAVA_HOME:+$JAVA_HOME/bin/}java\" '-javaagent:" + agentUnix.replace("'", "'\\''")
+                + "' -Dfeaturecreep.minecraft.host=vanilla -Dfeaturecreep.launch.managed=true -cp '"
+                + cpUnix.replace("'", "'\\''") + "' asbestosstar.bootstrap.minecraft.VanillaMinecraftServerLauncher \"$@\"\n",
                 StandardCharsets.UTF_8);
         root.resolve("run-featurecreep-server.sh").toFile().setExecutable(true, false);
         Files.writeString(root.resolve("run-featurecreep-server.bat"),
@@ -171,12 +187,13 @@ public final class MinecraftInstallSupport {
                 StandardCharsets.UTF_8);
     }
 
-    private static String classpath(List<Resolved> artifacts, String sep) {
+    private static String classpath(List<Resolved> artifacts, MinecraftServerBundle runtime, String sep) {
         StringBuilder cp = new StringBuilder();
         for (Resolved a : artifacts) {
             if (!cp.isEmpty()) cp.append(sep);
             cp.append("libraries/").append(a.coordinate().relativePath().replace('\\', '/'));
         }
+        for (String library : runtime.libraries()) cp.append(sep).append(library);
         return cp.toString();
     }
 

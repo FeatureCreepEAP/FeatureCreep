@@ -19,15 +19,19 @@ import javax.swing.UIManager;
 
 /** Basic GUI installer. The application selector is intentionally extensible; Minecraft is implemented first. */
 public final class FeatureCreepInstaller {
-    private static final String DEFAULT_MINECRAFT_VERSION = "26.4";
+    private static final String DEFAULT_MINECRAFT_VERSION = "26.4.1";
     private static final String INSTALL_SERVER_FLAG = "--install-server";
 
     private FeatureCreepInstaller() {}
 
     public static void launch(String[] args) {
         Path serverTarget = serverInstallTarget(args);
-        if (serverTarget != null) {
-            System.exit(installServerFromCommandLine(serverTarget));
+        Path clientTarget = installTarget(args, "--install-client");
+        if (clientTarget != null && serverTarget != null) {
+            throw new IllegalArgumentException("Choose either --install-client or --install-server");
+        }
+        if (serverTarget != null || clientTarget != null) {
+            System.exit(installFromCommandLine(serverTarget != null ? serverTarget : clientTarget, serverTarget != null));
         }
         SwingUtilities.invokeLater(() -> {
             installMotifIfAvailable();
@@ -40,32 +44,37 @@ public final class FeatureCreepInstaller {
      * flag has no value, or null when the flag is absent.
      */
     static Path serverInstallTarget(String[] args) {
+        return installTarget(args, INSTALL_SERVER_FLAG);
+    }
+
+    private static Path installTarget(String[] args, String flag) {
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];
-            if (arg.equals(INSTALL_SERVER_FLAG)) {
+            if (arg.equals(flag)) {
                 boolean hasValue = i + 1 < args.length && !args[i + 1].startsWith("--");
                 return hasValue ? Path.of(args[i + 1]) : Path.of("").toAbsolutePath();
             }
-            if (arg.startsWith(INSTALL_SERVER_FLAG + "=")) {
-                String value = arg.substring(INSTALL_SERVER_FLAG.length() + 1);
+            if (arg.startsWith(flag + "=")) {
+                String value = arg.substring(flag.length() + 1);
                 return value.isBlank() ? Path.of("").toAbsolutePath() : Path.of(value);
             }
         }
         return null;
     }
 
-    static int installServerFromCommandLine(Path target) {
+    private static int installFromCommandLine(Path target, boolean server) {
         String version = InstallerBundleMetadata.fixedMinecraftVersion();
         if (version == null) version = DEFAULT_MINECRAFT_VERSION;
         try {
             MinecraftInstallSupport.InstallResult result =
-                    MinecraftInstallSupport.installServer(target, version, new ArtifactResolver());
+                    server ? MinecraftInstallSupport.installServer(target, version, new ArtifactResolver())
+                           : MinecraftInstallSupport.installClient(target, version, new ArtifactResolver());
             System.out.println("Installed " + result.name() + " into " + target.toAbsolutePath().normalize());
             System.out.println("Metadata: " + result.metadata());
-            System.out.println("Review eula.txt, then start with run-featurecreep-server.sh or run-featurecreep-server.bat.");
+            if (server) System.out.println("Review eula.txt, then start with run-featurecreep-server.sh or run-featurecreep-server.bat.");
             return 0;
         } catch (Throwable t) {
-            System.err.println("Server installation failed: " + t);
+            System.err.println((server ? "Server" : "Client") + " installation failed: " + t);
             t.printStackTrace(System.err);
             return 1;
         }
@@ -141,6 +150,9 @@ public final class FeatureCreepInstaller {
         });
 
         install.addActionListener(e -> {
+            if (mode.getSelectedIndex() == 0 && SolarisLwjgl.active()
+                    && JOptionPane.showConfirmDialog(frame, SolarisLwjgl.WARNING, "Solaris SPARC LWJGL3",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) return;
             install.setEnabled(false);
             console.clear();
             Path target = Path.of(location.getText());

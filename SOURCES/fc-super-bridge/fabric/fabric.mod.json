@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "featurecreep-bootstrap",
+  "version": "12",
+  "name": "FeatureCreep Bootstrap",
+  "description": "Bootstraps FeatureCreep through its Sponge Mixin plugin while reusing Fabric's Mixin runtime.",
+  "authors": [
+    "Asbestosstar"
+  ],
+  "contact": {
+    "homepage": "https://github.com/FeatureCreepEAP/FeatureCreep",
+    "sources": "https://github.com/FeatureCreepEAP/FeatureCreep"
+  },
+  "license": "CC0-1.0",
+  "environment": "*",
+  "entrypoints": {
+    "preLaunch": [
+      "asbestosstar.fc.bridge.fabric.FabricBridge",
+      "asbestosstar.bootstrap.minecraft.FabricBootstrapEntrypoint"
+    ]
+  },
+  "mixins": [
+    "featurecreepimpl.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.17.3",
+    "java": ">=25"
+  },
+  "languageAdapters": {
+    "featurecreep:early": "asbestosstar.fc.bridge.fabric.FabricBridge"
+  }
+}

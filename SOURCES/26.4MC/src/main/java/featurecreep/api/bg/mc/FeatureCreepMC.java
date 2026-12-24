@@ -29,6 +29,36 @@ public class FeatureCreepMC {
     public static WithoutModFileFileSystemClausewitzModLoader clausewitz_filesystem_modloader_no_modfile = new WithoutModFileFileSystemClausewitzModLoader();
 
     public static void init() {
+        try {
+            Class.forName("net.neoforged.fml.loading.FMLLoader", false, FeatureCreepMC.class.getClassLoader());
+        } catch (ClassNotFoundException absent) {
+            try {
+                Class.forName("net.minecraftforge.fml.loading.FMLLoader", false, FeatureCreepMC.class.getClassLoader());
+            } catch (ClassNotFoundException notForge) {
+                registerContent();
+                return;
+            }
+            ForgeWaterFluids.register(FeatureCreepMC::registerContent);
+            return;
+        }
+
+        // NeoForge attaches BlockCallbacks after this bootstrap batch. Its bake
+        // assigns IDs to all states but only initializes caches for observed additions.
+        var blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        var existing = java.util.Collections.newSetFromMap(
+                new java.util.IdentityHashMap<net.minecraft.world.level.block.Block, Boolean>());
+        blocks.forEach(existing::add);
+        registerContent();
+        for (var block : blocks) {
+            if (!existing.contains(block)) {
+                for (var state : block.getStateDefinition().getPossibleStates()) {
+                    state.initCache();
+                }
+            }
+        }
+    }
+
+    private static void registerContent() {
         System.out.println("FC Init");
         // Ensure loader/module discovery exists, but do not run modules until the
         // game-side registries and Clausewitz discovery below have been prepared.

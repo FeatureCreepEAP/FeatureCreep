@@ -7,22 +7,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import featurecreep.api.bg.mc.FeatureCreepMC;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.BuiltinRegistryBuilder;
 
-@Mixin(BuiltInRegistries.class)
+@Mixin(BuiltinRegistryBuilder.class)
 public abstract class MixinBuiltInRegistries {
 
-    // Adding remap = false prevents the processor from looking for a refmap
-    @Inject(
-        method = "bootStrap",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/core/registries/BuiltInRegistries;createContents()V",
-            shift = At.Shift.AFTER,
-            remap = false // Also required for the target reference
-        ),
-        remap = false
-    )
-    private static void afterCreateContents(CallbackInfo ci) {
-        FeatureCreepMC.init();
+    // Paper moves the call into bootStrap(Runnable). Both hosts finish
+    // creating contents here, before the individual registries freeze.
+    @Inject(method = "createContents()V", at = @At("RETURN"), remap = false, require = 1)
+    private void afterCreateContents(CallbackInfo ci) {
+        // The separate client builder runs after the common registries have frozen.
+        if (((BuiltinRegistryBuilder) (Object) this).build() == BuiltInRegistries.REGISTRY) {
+            FeatureCreepMC.init();
+        }
     }
 }

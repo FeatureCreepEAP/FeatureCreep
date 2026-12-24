@@ -8,7 +8,6 @@ Source0:        https://featurecreepmc.downwithamerica.com/src/
 BuildRequires:  java-25,maven
 Requires:       featurecreep-loader=12,featurecreep-api=12,featurecreep-bootstrap=12
 Main-Class:
-SuperInjection: false
 
 %description
 FeatureCreep 12 target package for Minecraft 26.3.
@@ -16,7 +15,8 @@ FeatureCreep 12 target package for Minecraft 26.3.
 %prep
 
 %build
-buildfpm %{?sources_location}/26.3MC --build
+build_universal SOURCES/fc-super-bridge SOURCES/26.3MC
+buildfpm SOURCES/26.3MC --outer SOURCES/fc-super-bridge/target/universal.jar --nested SOURCES/26.3MC/target/*-forge.jar
 
 %install
 
