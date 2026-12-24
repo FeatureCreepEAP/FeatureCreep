@@ -4,6 +4,17 @@ NOTE: WE ARE CURRENTLY REWRITING FEATURECREEP FOR FEATURECREEP 6, OLD MODS WILL 
 Git Group: https://pagure.io/projects/FeatureCreep/
 
 For new versions you will see the source code in the SFPMS folder. However FeatureCreep is being modularised so much of the code is being dividied across multiple repos. The Binaries for FeatureCreep API for Minecraft can only be built under a UNIX based system and does not work on Windows unless you use WSL. You must also have the mappings setup correctly. This process will soon be simplified.
+## Release channels and companion projects
+
+`main` follows the current Extended Support Release (ESR), not a fixed major version. Every eighth major starting at 4 is an ESR (4, 12, 20, 28, 36, …). `nightly` hosts ongoing development. See the [branch policy](BRANCHES.md) for backport guidelines.
+
+- [fcdependencies](https://github.com/FeatureCreepEAP/fcdependencies) — Maven and Gradle development tools.
+- [fpmbuild](https://github.com/FeatureCreepEAP/fpmbuild-java) — builds packages from FPM specifications.
+- [FeatureCreep API](https://github.com/FeatureCreepEAP/featurecreep-api) — APIs shared across supported programs.
+- [FeatureCreep Loader](https://github.com/FeatureCreepEAP/featurecreep-loader) — discovers and loads modules.
+- [C Tags](https://github.com/FeatureCreepEAP/ctags) — generates and compares shared Minecraft tags.
+- [Tutorial Mod](https://github.com/FeatureCreepEAP/tutorial_mod) — example mod and getting-started guide.
+
 ## Universal Minecraft builds
 
 On macOS, Linux or Solaris use JDK 25 and Maven. Install the updated fpmbuild-java (`mvn -Dgpg.skip=true install` in its checkout) and FeatureCreep API, loader and bootstrap 12.4 locally. The build resolves host libraries through [Maven profiles](SOURCES/fc-super-bridge/pom.xml). No server installation or SDK directories are required. See [host details](SOURCES/fc-super-bridge/README.md).

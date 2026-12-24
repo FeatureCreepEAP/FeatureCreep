@@ -9,6 +9,8 @@ import java.util.TreeMap;
 import com.google.common.collect.ImmutableMap;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -32,6 +34,8 @@ import net.minecraft.server.packs.repository.RepositorySource;
  */
 @Mixin(PackRepository.class)
 public abstract class MixinPackRepository implements PackRepositoryExtension {
+
+    @Shadow @Final private Set<RepositorySource> sources;
 
     /**
      * FeatureCreep-owned sources only. This is deliberately separate from
@@ -71,15 +75,17 @@ public abstract class MixinPackRepository implements PackRepositoryExtension {
             return;
         }
 
-        Set<RepositorySource> sources = this.featurecreep$getAdditionalSources();
-        sources.add(FCPackLoad.INSTANCE);
-
-        if (sources.isEmpty()) {
-            return;
-        }
+        // Client and integrated-server repositories coexist in the same VM.
+        // Match by name so dedicated servers never link client-only classes.
+        boolean client = this.sources.stream().anyMatch(source -> source.getClass().getName()
+                .equals("net.minecraft.client.resources.ClientPackSource"));
+        RepositorySource fallback = client ? FCPackLoad.CLIENT : FCPackLoad.INSTANCE;
+        var additional = new LinkedHashSet<>(this.featurecreep$getAdditionalSources());
+        if (client) additional.remove(FCPackLoad.INSTANCE);
+        additional.add(fallback);
 
         TreeMap<String, Pack> discovered = new TreeMap<>(base);
-        for (RepositorySource source : sources) {
+        for (RepositorySource source : additional) {
             source.loadPacks(pack -> {
                 if (pack != null) {
                     // Match vanilla PackRepository semantics: later sources win

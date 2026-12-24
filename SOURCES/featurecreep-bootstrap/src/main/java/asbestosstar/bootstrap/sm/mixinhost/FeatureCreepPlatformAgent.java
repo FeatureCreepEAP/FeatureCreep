@@ -64,11 +64,8 @@ public final class FeatureCreepPlatformAgent implements IMixinPlatformServiceAge
     }
 
     private static boolean classExists(String name) {
-        try {
-            Class.forName(name, false, FeatureCreepPlatformAgent.class.getClassLoader());
-            return true;
-        } catch (ClassNotFoundException | LinkageError e) {
-            return false;
-        }
+        // Defining either game class here would bypass the not-yet-installed Mixin transformer.
+        return FeatureCreepPlatformAgent.class.getClassLoader()
+                .getResource(name.replace(".", "/") + ".class") != null;
     }
 }

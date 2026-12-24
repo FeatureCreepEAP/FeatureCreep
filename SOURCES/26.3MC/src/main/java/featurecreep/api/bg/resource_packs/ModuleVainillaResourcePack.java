@@ -149,7 +149,7 @@ public class ModuleVainillaResourcePack implements VainillaResourcePack {
 		if (stream != null) {
 			InputStream gotten = stream.get();
 			if (gotten != null) {
-				try {
+				try (gotten) {
 					return FCPackMCMeta.fromModelNode(ModelNode.fromJSONStream(gotten));
 				} catch (IOException e) {
 					// TODO Auto-generated catch block
@@ -158,7 +158,7 @@ public class ModuleVainillaResourcePack implements VainillaResourcePack {
 			}
 		}
 
-		return new FCPackMCMeta(41, getPackName());
+		return FCPackMCMeta.current(getPackName());
 
 	}
 

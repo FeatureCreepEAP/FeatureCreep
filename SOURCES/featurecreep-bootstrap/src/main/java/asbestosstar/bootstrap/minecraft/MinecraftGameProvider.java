@@ -89,6 +89,9 @@ public class MinecraftGameProvider implements GameProvider {
         // Ask actual Minecraft classes who defined them. This is more reliable than
         // ClassLoader.getSystemClassLoader() under Knot/ModLauncher/NeoForge.
         ClassLoader context = Thread.currentThread().getContextClassLoader();
+        // Vanilla uses a flat classpath. Defining MinecraftServer before Mixin starts
+        // permanently skips its tick and shutdown injections, even without initialization.
+        if (vanilla()) return context != null ? context : getClass().getClassLoader();
         for (String anchor : GAME_ANCHORS) {
             Class<?> clazz = findClass(anchor, context);
             if (clazz != null && clazz.getClassLoader() != null) {
@@ -102,6 +105,18 @@ public class MinecraftGameProvider implements GameProvider {
     public Path getGameLaunchPath() {
         ClassLoader gameLoader = getGameClassLoader();
         for (String anchor : GAME_ANCHORS) {
+            if (vanilla()) {
+                String resource = anchor.replace(".", "/") + ".class";
+                URL url = gameLoader.getResource(resource);
+                if (url != null) {
+                    String raw = url.toExternalForm();
+                    if (raw.endsWith(resource)) {
+                        Path path = locationPath(raw.substring(0, raw.length() - resource.length()));
+                        if (path != null) return path;
+                    }
+                }
+                continue;
+            }
             Class<?> clazz = findClass(anchor, gameLoader);
             Path path = codeSourcePath(clazz);
             if (path != null) {
@@ -220,7 +235,18 @@ public class MinecraftGameProvider implements GameProvider {
             if (source == null) return null;
             URL location = source.getLocation();
             if (location == null) return null;
-            String raw = location.toExternalForm();
+            return locationPath(location.toExternalForm());
+        } catch (SecurityException ignored) {
+            return null;
+        }
+    }
+
+    private static boolean vanilla() {
+        return "vanilla".equalsIgnoreCase(System.getProperty("featurecreep.minecraft.host"));
+    }
+
+    private static Path locationPath(String raw) {
+        try {
             if (raw.startsWith("union:")) raw = "file:" + raw.substring("union:".length());
             if (raw.startsWith("jar:")) raw = raw.substring(4);
             int bang = raw.indexOf("!/");

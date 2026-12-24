@@ -26,16 +26,14 @@ public class FileSystemVainillaResourcePack implements VainillaResourcePack {
 
 	@Override
 	public Supplier<InputStream> getStream(String location) {
-		InputStream stream;
-		try {
-			stream = fs.getStream(location);
-		} catch (IOException e) {
-			// TODO Auto-generated catch block
-			// e.printStackTrace();
-			return null;
-		}
-
-		return () -> stream;
+		if (!fs.has(location)) return null;
+		return () -> {
+			try {
+				return fs.getStream(location);
+			} catch (IOException e) {
+				throw new java.io.UncheckedIOException(e);
+			}
+		};
 	}
 
 	@Override
@@ -45,11 +43,12 @@ public class FileSystemVainillaResourcePack implements VainillaResourcePack {
 
 	@Override
 	public FCPackMCMeta getPackMCMetaInfo() {
-		try {
-			return FCPackMCMeta.fromModelNode(ModelNode.fromJSONStream(this.getStream("pack.mcmeta").get()));
-		} catch (IOException e) {
-			// e.printStackTrace();
-			return new FCPackMCMeta(41, getPackName());
+		Supplier<InputStream> source = getStream("pack.mcmeta");
+		if (source == null) return FCPackMCMeta.current(getPackName());
+		try (InputStream stream = source.get()) {
+			return FCPackMCMeta.fromModelNode(ModelNode.fromJSONStream(stream));
+		} catch (IOException | java.io.UncheckedIOException e) {
+			return FCPackMCMeta.current(getPackName());
 		}
 	}
 

@@ -136,14 +136,17 @@ public final class FCMinecraftConfig {
         if (jars == null) return null;
         for (File jar : jars) {
             try (JarFile jarFile = new JarFile(jar)) {
-                JarEntry xml = jarFile.getJarEntry("module.xml");
-                if (xml == null) continue;
-                String text = new String(jarFile.getInputStream(xml).readAllBytes(), StandardCharsets.UTF_8);
-                Matcher name = MODULE_NAME.matcher(text);
-                Matcher modId = MOD_ID.matcher(text);
-                boolean matches = (name.find() && name.group(1).equals(module.getName()))
-                        || (modId.find() && modId.group(1).equals(module.getName()));
-                if (matches) return jar;
+                for (String path : List.of("modules/module.xml", "module.xml")) {
+                    JarEntry xml = jarFile.getJarEntry(path);
+                    if (xml == null) continue;
+                    try (var input = jarFile.getInputStream(xml)) {
+                        String text = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+                        Matcher name = MODULE_NAME.matcher(text);
+                        Matcher modId = MOD_ID.matcher(text);
+                        String declared = name.find() ? name.group(1) : modId.find() ? modId.group(1) : null;
+                        if (module.getName().equals(declared)) return jar;
+                    }
+                }
             } catch (IOException e) {
                 System.err.println("[FeatureCreep] Could not inspect " + jar + ": " + e);
             }

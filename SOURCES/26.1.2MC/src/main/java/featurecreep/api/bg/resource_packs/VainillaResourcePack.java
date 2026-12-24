@@ -100,7 +100,7 @@ public interface VainillaResourcePack extends PackResources {
 	public default void listResources(PackType dir, String namespace, String object_type, ResourceOutput output) {
 
 		String namespaceLocation = this.appendOverlayPrefix(dir.getDirectory() + "/" + namespace + "/");
-		String searchPath = namespaceLocation + object_type + "/";
+		String searchPath = namespaceLocation + (object_type.isEmpty() ? "" : object_type + "/");
 		for (String entry : getEntries(searchPath)) {
 			if (!entry.endsWith("/")) {
 				String fileNameWithinNamespace = entry.substring(namespaceLocation.length());

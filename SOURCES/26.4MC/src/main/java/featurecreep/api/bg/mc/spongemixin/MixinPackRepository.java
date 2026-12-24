@@ -77,13 +77,18 @@ public abstract class MixinPackRepository implements PackRepositoryExtension {
         }
 
         // Client and integrated-server repositories coexist in the same VM.
-        boolean archiveClient = (System.getProperty("featurecreep.fabric.assets.count") != null
-                || System.getProperty("featurecreep.nil.assets.count") != null)
-                && this.sources.stream().anyMatch(source -> source.getClass().getName()
-                        .equals("net.minecraft.client.resources.ClientPackSource"));
+        // Match by name so dedicated servers never link client-only classes.
+        boolean client = this.sources.stream().anyMatch(source -> source.getClass().getName()
+                .equals("net.minecraft.client.resources.ClientPackSource"));
+        RepositorySource fallback;
+        if (client && (System.getProperty("featurecreep.fabric.assets.count") != null
+                || System.getProperty("featurecreep.nil.assets.count") != null)) {
+            fallback = FabricClientPacks.INSTANCE;
+        } else {
+            fallback = client ? FCPackLoad.CLIENT : FCPackLoad.INSTANCE;
+        }
         var additional = new LinkedHashSet<>(this.featurecreep$getAdditionalSources());
-        RepositorySource fallback = archiveClient ? FabricClientPacks.INSTANCE : FCPackLoad.INSTANCE;
-        if (archiveClient) additional.remove(FCPackLoad.INSTANCE);
+        if (client) additional.remove(FCPackLoad.INSTANCE);
         additional.add(fallback);
 
         TreeMap<String, Pack> discovered = new TreeMap<>(base);

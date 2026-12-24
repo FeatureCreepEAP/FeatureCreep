@@ -65,7 +65,12 @@ public class ModuleVainillaResourcePack implements VainillaResourcePack {
 		} else {
 			InputStream stream = str.get(0);// There should only be one
 			if (stream != null) {
-				return () -> stream;
+				try (stream) {
+					byte[] bytes = stream.readAllBytes();
+					return () -> new ByteArrayInputStream(bytes);
+				} catch (IOException e) {
+					throw new java.io.UncheckedIOException(e);
+				}
 			} else {
 				return null;
 			}
@@ -143,7 +148,7 @@ public class ModuleVainillaResourcePack implements VainillaResourcePack {
 		if (stream != null) {
 			InputStream gotten = stream.get();
 			if (gotten != null) {
-				try {
+				try (gotten) {
 					return FCPackMCMeta.fromModelNode(ModelNode.fromJSONStream(gotten));
 				} catch (IOException e) {
 					// TODO Auto-generated catch block
@@ -152,7 +157,7 @@ public class ModuleVainillaResourcePack implements VainillaResourcePack {
 			}
 		}
 
-		return new FCPackMCMeta(41, getPackName());
+		return FCPackMCMeta.current(getPackName());
 
 	}
 

@@ -8,6 +8,22 @@ import featurecreep.api.dmr.ModelNode;
 public class FCPackMCMeta {
 
 	private int pack_version;
+	private ModelNode minFormat, maxFormat;
+
+	static FCPackMCMeta current(String description) {
+		FCPackMCMeta result = new FCPackMCMeta(88, description);
+		result.minFormat = new ModelNode().set(88);
+		result.maxFormat = new ModelNode().set(107);
+		return result;
+	}
+
+	private static void writeFormat(ModelNode target, ModelNode format) {
+		if (format.getType() == ModelNode.Type.LIST) {
+			for (ModelNode part : format.asList()) target.add(part.asInt());
+		} else {
+			target.set(format.asInt());
+		}
+	}
 	private String description;
 	private List<String> enabledFeatures;
 	private List<String> supportedFormats; // Can hold a single format or a range
@@ -44,6 +60,7 @@ public class FCPackMCMeta {
 	}
 
 	public void setPackVersion(int pack_version) {
+		minFormat = maxFormat = null;
 		this.pack_version = pack_version;
 	}
 
@@ -98,7 +115,12 @@ public class FCPackMCMeta {
 	public String asJSON() {
 		ModelNode node = new ModelNode();
 
-		node.get("pack").get("pack_format").set(pack_version);
+		if (minFormat != null && maxFormat != null) {
+			writeFormat(node.get("pack").get("min_format"), minFormat);
+			writeFormat(node.get("pack").get("max_format"), maxFormat);
+		} else {
+			node.get("pack").get("pack_format").set(pack_version);
+		}
 		node.get("pack").get("description").set(description);
 
 		// Handle supported_formats
@@ -156,7 +178,9 @@ public class FCPackMCMeta {
 
 	public static FCPackMCMeta fromModelNode(ModelNode node) {
 
-		int packFormat = node.get("pack").get("pack_format").asInt();
+		ModelNode pack = node.get("pack");
+		ModelNode versionNode = pack.has("pack_format") ? pack.get("pack_format") : pack.get("min_format");
+		int packFormat = versionNode.getType() == ModelNode.Type.LIST ? versionNode.asList().getFirst().asInt() : versionNode.asInt();
 		String description = node.get("pack").get("description").asString();
 
 		List<String> enabledFeatures = new ArrayList<>();
@@ -200,8 +224,13 @@ public class FCPackMCMeta {
 			}
 		}
 
-		return new FCPackMCMeta(packFormat, description, enabledFeatures, supportedFormats, blockFilters, overlays,
+		FCPackMCMeta result = new FCPackMCMeta(packFormat, description, enabledFeatures, supportedFormats, blockFilters, overlays,
 				additionalLanguages);
+		if (pack.has("min_format") && pack.has("max_format")) {
+			result.minFormat = pack.get("min_format");
+			result.maxFormat = pack.get("max_format");
+		}
+		return result;
 	}
 
 	// Inner class for Overlay

@@ -1,6 +1,7 @@
 package featurecreep.api.bg;
 
-import java.util.Map.Entry;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import featurecreep.api.bg.resource_packs.VainillaResourcePack;
@@ -9,60 +10,48 @@ import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
-import net.minecraft.server.packs.repository.Pack.Position;
+import net.minecraft.server.packs.repository.PackCompatibility;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.repository.RepositorySource;
+import net.minecraft.world.flag.FeatureFlagSet;
 
 public class FCPackLoad implements RepositorySource {
 
 	public static RepositorySource INSTANCE = new FCPackLoad();
 
+	public static final RepositorySource CLIENT = new FCPackLoad(PackType.CLIENT_RESOURCES);
+
+	private final PackType type;
+
+	public FCPackLoad() {
+		this(PackType.SERVER_DATA);
+	}
+
+	private FCPackLoad(PackType type) {
+		this.type = type;
+	}
+
 	@Override
 	public void loadPacks(Consumer<Pack> consumer) {
-		// TODO Auto-generated method stub
-
-		for (Entry<String, VainillaResourcePack> entry : PackLoader.packs.entrySet()) {
-			VainillaResourcePack pack = entry.getValue();
-			if (!isNative(pack) && !pack.isEmpty()) {
-
-				PackLocationInfo loc = new PackLocationInfo(pack.getPackName(), (Component) null, PackSource.BUILT_IN,
-						java.util.Optional.empty());
-				Pack packInfo = Pack.readMetaAndCreate(loc, pack.getLoader(), PackType.SERVER_DATA, // No longer
-						// need to
-						// worry
-						// about
-						// pack
-						// version
-						// and its
-						// fast
-						// moving
-						// eh!
-						new PackSelectionConfig(true, Position.TOP.opposite(), true));// I need to check that this
-																						// also does client stuff
-
-				PackLocationInfo clientLoc = new PackLocationInfo(pack.getPackName(), (Component) null,
-						PackSource.BUILT_IN, java.util.Optional.empty());
-				Pack clientInfo = Pack.readMetaAndCreate(clientLoc, pack.getLoader(), PackType.CLIENT_RESOURCES, // No
-																													// longer
-						// need to
-						// worry
-						// about
-						// pack
-						// version
-						// and its
-						// fast
-						// moving
-						// eh!
-						new PackSelectionConfig(true, Position.TOP.opposite(), true));// I need to check that this
-																						// also does client stuff
-
-				if (packInfo != null) {
-					System.out.println("Adding FCDatapack " + pack.getPackName());
-					consumer.accept(packInfo);
-					consumer.accept(clientInfo);
+		boolean client = type == PackType.CLIENT_RESOURCES;
+		var selection = new PackSelectionConfig(true, Pack.Position.BOTTOM, true);
+		for (VainillaResourcePack pack : PackLoader.packs.values()) {
+			if (pack.getEntries(client ? "assets/" : "data/").isEmpty() || isNative(pack)) {
+				continue;
+			}
+			String id = pack.getPackName();
+			var title = Component.literal(id);
+			var location = new PackLocationInfo(id, title, PackSource.BUILT_IN, Optional.empty());
+			if (client) {
+				// Built-in module assets do not require a data pack or pack.mcmeta.
+				var metadata = new Pack.Metadata(title, PackCompatibility.COMPATIBLE, FeatureFlagSet.of(), List.of());
+				consumer.accept(new Pack(location, pack.getLoader(), metadata, selection));
+			} else {
+				Pack data = Pack.readMetaAndCreate(location, pack.getLoader(), PackType.SERVER_DATA, selection);
+				if (data != null) {
+					consumer.accept(data);
 				}
 			}
-
 		}
 	}
 
