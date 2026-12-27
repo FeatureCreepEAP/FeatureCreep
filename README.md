@@ -30,6 +30,16 @@ Run the desired command from this checkout, one at a time because the bridge sta
 
 Install only the matching universal `FPMS/*.noarch.fpm.jar`, not its intermediate Maven classifiers.
 
+## GitHub Releases
+
+Push a numeric version tag such as `v12.4` matching the bootstrap, bridge, and supported Minecraft specs. Publish the matching `featurecreep-loader`, `featurecreep-api`, `fcdependencies`, and `fpmbuild-java` GitHub Releases first; the workflow uses their release assets to seed Maven Local and run FPMBuild.
+
+The workflow builds the bootstrap with JDK 25 and runs each checked-in Minecraft spec for 26.1 or newer with `./fpmbuild -ba`. The release includes the bootstrap JAR, sources, Javadoc, and POM, plus three downloads per Minecraft version:
+
+- `*-vanilla-installer.jar`: run with `java -jar` to open the vanilla installer. If it needs to download FeatureCreep components, it uses their matching GitHub Releases instead of Maven Central.
+- `*-modloaders.noarch.fpm.jar`: the bridge bundle for supported modloaders, without the vanilla installer.
+- `*-multimc-prism.zip`: import the ZIP as an instance in MultiMC or Prism Launcher. It includes the matching Minecraft version, Fabric Loader configuration, and FeatureCreep mod JAR. Use Java 25.
+
 ## Branch and release policy
 
 `main` tracks the current Extended Support Release (ESR). Like Firefox, we maintain a stable release line alongside ongoing development. Every eighth major version starting with 4 is an ESR: 4, 12, 20, 28, 36, and so on.

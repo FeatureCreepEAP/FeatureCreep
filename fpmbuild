@@ -36,7 +36,14 @@ fi
 
 M2_REPOSITORY="${M2_REPOSITORY:-${HOME}/.m2/repository}"
 FPMBUILD_GROUP_PATH="com/asbestosstar/fpmbuild-java"
-FPMBUILD_JAR="$M2_REPOSITORY/$FPMBUILD_GROUP_PATH/$fpmbuild_version/fpmbuild-java-$fpmbuild_version.jar"
+if [ -n "${FPMBUILD_JAR:-}" ]; then
+    if [ ! -f "$FPMBUILD_JAR" ]; then
+        echo "FPMBUILD_JAR does not exist: $FPMBUILD_JAR" >&2
+        exit 1
+    fi
+else
+    FPMBUILD_JAR="$M2_REPOSITORY/$FPMBUILD_GROUP_PATH/$fpmbuild_version/fpmbuild-java-$fpmbuild_version.jar"
+fi
 
 if [ ! -f "$FPMBUILD_JAR" ]; then
     echo "FPMBuild $fpmbuild_version is not in the local Maven repository." >&2

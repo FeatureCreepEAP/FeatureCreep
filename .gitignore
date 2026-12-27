@@ -34,3 +34,6 @@ logs/
 target/
 .metadata/
 .fpmbuild/
+
+/release-assets/
+/.release-assets.*/

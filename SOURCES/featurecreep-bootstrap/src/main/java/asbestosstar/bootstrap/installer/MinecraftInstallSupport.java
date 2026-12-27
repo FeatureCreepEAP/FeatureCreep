@@ -110,11 +110,7 @@ public final class MinecraftInstallSupport {
     private static List<Resolved> resolveInto(Path libraries, ArtifactResolver resolver, List<ArtifactCoordinate> coordinates) throws Exception {
         List<Resolved> out = new ArrayList<>();
         for (ArtifactCoordinate c : coordinates) {
-            Path source = resolver.resolve(c);
-            Path target = libraries.resolve(c.relativePath());
-            Files.createDirectories(target.getParent());
-            if (!source.equals(target)) Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
-            out.add(new Resolved(c, target));
+            out.add(installArtifact(libraries, c, resolver.resolveArtifact(c)));
         }
         return out;
     }
@@ -149,7 +145,7 @@ public final class MinecraftInstallSupport {
         String sha1 = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(bytes));
         return "    {\"name\":\"" + escape(c.notation()) + "\",\"downloads\":{\"artifact\":{"
                 + "\"path\":\"" + escape(c.relativePath()) + "\","
-                + "\"url\":\"" + escape(ArtifactResolver.urlOf(c)) + "\","
+                + "\"url\":\"" + escape(r.url()) + "\","
                 + "\"sha1\":\"" + sha1 + "\","
                 + "\"size\":" + bytes.length + "}}}";
     }
@@ -203,17 +199,18 @@ public final class MinecraftInstallSupport {
 
     private static Resolved installGameJar(Path libraries, String mcVersion, ArtifactResolver resolver) throws Exception {
         ArtifactCoordinate game = gameCoordinate(mcVersion);
-        Path source = resolveGameJar(mcVersion, resolver);
-        Path target = libraries.resolve(game.relativePath());
-        Files.createDirectories(target.getParent());
-        if (!source.equals(target)) Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
-        return new Resolved(game, target);
+        Path currentBundle = InstallerBundleMetadata.currentMinecraftBundle(mcVersion);
+        var source = currentBundle == null ? resolver.resolveArtifact(game)
+                : new ArtifactResolver.ResolvedArtifact(currentBundle, "");
+        return installArtifact(libraries, game, source);
     }
 
-    private static Path resolveGameJar(String mcVersion, ArtifactResolver resolver) throws Exception {
-        Path currentBundle = InstallerBundleMetadata.currentMinecraftBundle(mcVersion);
-        if (currentBundle != null) return currentBundle;
-        return resolver.resolve(gameCoordinate(mcVersion));
+    private static Resolved installArtifact(Path libraries, ArtifactCoordinate coordinate,
+            ArtifactResolver.ResolvedArtifact source) throws IOException {
+        Path target = libraries.resolve(coordinate.relativePath());
+        Files.createDirectories(target.getParent());
+        if (!source.path().equals(target)) Files.copy(source.path(), target, StandardCopyOption.REPLACE_EXISTING);
+        return new Resolved(coordinate, target, source.url());
     }
 
     private static void validateVersion(String version) {
@@ -224,6 +221,6 @@ public final class MinecraftInstallSupport {
         return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
-    public record Resolved(ArtifactCoordinate coordinate, Path path) {}
+    private record Resolved(ArtifactCoordinate coordinate, Path path, String url) {}
     public record InstallResult(String name, Path metadata, List<Path> artifacts) {}
 }

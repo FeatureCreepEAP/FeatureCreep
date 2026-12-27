@@ -10,6 +10,8 @@ Place the universal FeatureCreep JAR in `plugins/`, put FeatureCreep modules in 
 
 Use JDK 25 and Paperclip 26.4.1 build 76. Keep the universal JAR outside both `plugins/` and `mods/` to avoid starting FeatureCreep twice. Keep ordinary Paper plugins in `plugins/` and FeatureCreep mods in `mods/`. NilLoader is not involved.
 
+This mode requires the full universal JAR built locally with `./fpmbuild -ba SPECS/featurecreep-26.4.1MC.spec`. The split GitHub Release downloads do not provide the `--paper` entry point. The release's `*-modloaders.noarch.fpm.jar` supports the stock Paper plugin mode above.
+
 From the server directory, with the rebuilt universal JAR and Paperclip beside each other:
 
 ```sh

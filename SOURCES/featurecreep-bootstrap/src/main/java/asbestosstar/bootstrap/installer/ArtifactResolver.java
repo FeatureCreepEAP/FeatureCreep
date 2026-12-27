@@ -17,7 +17,7 @@ import asbestosstar.bootstrap.FeatureCreepMain;
 
 /**
  * Resolves installer artifacts in this order: current FeatureCreep JAR resources,
- * local Maven repository, then the coordinate's remote Maven repository.
+ * local Maven repository, then the artifact's GitHub Release or upstream Maven repository.
  */
 public final class ArtifactResolver {
     public static final String CENTRAL = "https://repo1.maven.org/maven2/";
@@ -37,32 +37,54 @@ public final class ArtifactResolver {
     }
 
     public Path resolve(ArtifactCoordinate c) throws IOException, InterruptedException {
+        return resolveArtifact(c).path();
+    }
+
+    ResolvedArtifact resolveArtifact(ArtifactCoordinate c) throws IOException, InterruptedException {
         Path local = m2.resolve(c.relativePath());
         Files.createDirectories(local.getParent());
 
         // Resolution order is deliberate: the running installer may embed an exact
         // compatible artifact set, which takes precedence over a stale local cache.
-        if (extractFromCurrentJar(c, local)) return local;
-        // The bootstrap coordinate keeps version 12 across rebuilds, so a plain
+        if (extractFromCurrentJar(c, local)) return new ResolvedArtifact(local, urlOf(c));
+        // The bootstrap coordinate may keep its version across rebuilds, so a plain
         // existence check would reuse a stale cached jar from an earlier install
         // forever. Compare a canary class against the running code and refresh the
         // cache when it no longer matches what is actually running.
-        if (Files.isRegularFile(local) && Files.size(local) > 0 && !isStaleBootstrap(c, local)) return local;
+        if (Files.isRegularFile(local) && Files.size(local) > 0 && !isStaleBootstrap(c, local)) {
+            return new ResolvedArtifact(local, urlOf(c));
+        }
 
-        URI uri = URI.create(urlOf(c));
+        URI uri = URI.create(GitHubReleaseAssets.isGame(c) ? resolveGameUrl(c) : urlOf(c));
         Path tmp = Files.createTempFile(local.getParent(), c.artifactId(), ".download");
         try {
-            HttpRequest request = HttpRequest.newBuilder(uri).GET().header("User-Agent", "FeatureCreep-Installer/12").build();
+            HttpRequest request = request(uri).build();
             HttpResponse<Path> response = http.send(request, HttpResponse.BodyHandlers.ofFile(tmp));
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new IOException("Could not download " + c.notation() + " from " + uri + " (HTTP " + response.statusCode() + ")");
             }
             Files.move(tmp, local, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            return local;
+            return new ResolvedArtifact(local, uri.toString());
         } finally {
             Files.deleteIfExists(tmp);
         }
     }
+
+    private String resolveGameUrl(ArtifactCoordinate c) throws IOException, InterruptedException {
+        URI uri = GitHubReleaseAssets.gameReleaseApi(c);
+        var request = request(uri).header("Accept", "application/vnd.github+json").build();
+        var response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new IOException("Could not look up " + c.notation() + " at " + uri + " (HTTP " + response.statusCode() + ")");
+        }
+        return GitHubReleaseAssets.selectGameUrl(c, response.body());
+    }
+
+    private static HttpRequest.Builder request(URI uri) {
+        return HttpRequest.newBuilder(uri).GET().header("User-Agent", "FeatureCreep-Installer/" + MinecraftInstallSupport.FC_VERSION);
+    }
+
+    record ResolvedArtifact(Path path, String url) {}
 
     private boolean extractFromCurrentJar(ArtifactCoordinate c, Path target) throws IOException {
         String[] resources = {
@@ -128,6 +150,10 @@ public final class ArtifactResolver {
     }
 
     public static String urlOf(ArtifactCoordinate c) {
+        String release = GitHubReleaseAssets.fixedDownloadUrl(c);
+        if (release != null) return release;
+        // A local game JAR might not be byte-identical to a published release asset.
+        if (GitHubReleaseAssets.isGame(c)) return "";
         String base = c.repository() == null || c.repository().isBlank() ? CENTRAL : c.repository();
         return base.endsWith("/") ? base + c.relativePath() : base + "/" + c.relativePath();
     }
